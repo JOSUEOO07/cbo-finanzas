@@ -34,5 +34,34 @@
       "type": "image/png",
       "purpose": "maskable"
     }
-  ]
+  ],
+  "related_applications": [
+    {
+      "platform": "webapp",
+      "url": "https://josueoo07.github.io/cbo-finanzas/manifest.json"
+    }
+  ],
+  "share_target": {
+    "action": "./compartir",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": {
+      "files": [
+        {
+          "name": "doc",
+          "accept": [
+            "application/pdf",
+            ".pdf",
+            "image/*",
+            "text/xml",
+            "application/xml",
+            ".xml",
+            "application/zip",
+            "application/x-zip-compressed",
+            ".zip"
+          ]
+        }
+      ]
+    }
+  }
 }

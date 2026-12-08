@@ -1608,6 +1608,16 @@ body.fiesta .usuario i{background:var(--fi-g);background-size:var(--fi-s);color:
 .lib-lista{padding:4px 14px!important}.lib-lista button{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:10px;width:100%;min-height:56px;padding:8px 0;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}.lib-lista button:last-child{border:0}.lib-lista b{display:block;font-size:.94rem;font-weight:600}.lib-lista small{color:var(--muted);font-size:.8rem}.lib-lista .num{font-size:.9rem;font-weight:600}.lib-lista i{font-style:normal;color:var(--muted);font-size:1.2rem}
 .lib-todos,.lib-mas{width:100%;margin:0 0 14px}.lib-mas{margin:10px 0 0}.lib-vol{margin-bottom:8px;min-height:40px}
 @media (max-width:1099px){.lib-sc{max-height:none}.lib-acc .btnlink{flex:1;text-align:center;justify-content:center;min-height:40px}}
+
+/* v147 */
+.inst-acc,.cie-acc{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.inst-acc a{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}.inst-acc [hidden]{display:none}
+[data-sec="inicio"]:has(#bannerInst) #bannerAvisos{display:none}
+.est.mal{background:var(--out-bg);color:var(--out)}
+.fac-vence{display:flex;align-items:center;justify-content:space-between;gap:10px}.fac-vence[hidden]{display:none!important}.fac-vence input{width:auto;min-width:150px}
+.prec{display:grid;gap:8px;margin:10px 0;padding:12px;border-radius:12px;background:var(--warn-bg);font-size:.86rem;min-width:0}.prec>b{color:var(--warn)}.prec p{margin:0;display:grid;gap:1px;min-width:0}.prec strong{font-weight:600;overflow-wrap:anywhere}.prec small{color:var(--muted)}
+.cie h2{margin:0}.cie-l{list-style:none;margin:10px 0;padding:0;display:grid;gap:8px}.cie-l li{display:grid;grid-template-columns:24px minmax(0,1fr);gap:10px;align-items:start;font-size:.92rem}.cie-l i{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;font:700 .78rem/1 var(--body);background:var(--soft);color:var(--muted)}.cie-l .ok i{background:var(--in-bg);color:var(--in)}.cie-l .a i{background:var(--warn-bg);color:var(--warn)}.cie-l .r i{background:var(--out-bg);color:var(--out)}
+@media (max-width:699px){.inst-acc>*,.cie-acc .btn{flex:1 1 100%}}
+@media (min-width:1100px){#f.fac .fac-campo .fac-vence{grid-column:2;display:flex}}
 </style>
 </head>
 <body data-barra="d">
@@ -2217,7 +2227,7 @@ body.fiesta .usuario i{background:var(--fi-g);background-size:var(--fi-s);color:
   <div class="pie-esc">
     <p id="escMsg">Apunta al QR del comprobante. ¿No tiene QR? Toma foto al comprobante o sube el documento.</p>
     <button type="button" class="btn pri" id="escFoto">📸 Tomar foto al comprobante</button>
-    <label class="btn2" style="display:flex;align-items:center;justify-content:center;text-transform:none;letter-spacing:0;font-size:.95rem;color:#F4EDE0;cursor:pointer">📄 Subir documento (PDF o imagen)<input type="file" id="qrDoc" accept="application/pdf,.pdf,image/*" hidden></label>
+    <label class="btn2" style="display:flex;align-items:center;justify-content:center;text-transform:none;letter-spacing:0;font-size:.95rem;color:#F4EDE0;cursor:pointer">📄 Subir documento (PDF, imagen o XML)<input type="file" id="qrDoc" accept="application/pdf,.pdf,image/*,.xml,text/xml,application/xml,.zip,application/zip" hidden></label>
     <div class="row2">
       <label class="btn2" style="display:flex;align-items:center;justify-content:center;text-transform:none;letter-spacing:0;font-size:.95rem;color:#F4EDE0;cursor:pointer">🖼 Foto o captura<input type="file" id="qrFoto" accept="image/*" hidden></label>
       <button type="button" class="btn2" id="escCerrar">Cancelar</button>
@@ -2255,6 +2265,7 @@ body.fiesta .usuario i{background:var(--fi-g);background-size:var(--fi-s);color:
 </div>
 <div class="cargando" id="cargando" hidden>Actualizando…</div>
 
+<script>var COMP_LLEGO=/[?&]compartido=1/.test(location.search);if(COMP_LLEGO)history.replaceState(null,"",location.pathname+"#inicio")</script>
 <script>
 /* CBO (la app que junta Finanzas, Obras y Documentos) vive en la misma dirección web que las apps sueltas: lo suyo se guarda
    con "cbo:" delante. La primera vez copia lo de CBO Finanzas (conexión, sesión, ajustes) y de CBO Obras (control, inventario)
@@ -2488,7 +2499,7 @@ function renderMov(){
   const q=$("q").value.trim().toLowerCase();
   const todo=q||filtro==="pend";let base=todo?rows:delMes(mes);
   const vis=base.filter(r=>(filtro==="todos"||r.tipo===filtro||(filtro==="pend"&&esPend(r)))&&(!q||[r.desc,r.ruc,r.serie,r.numero,r.categoria,r.obra||"",...prodItems(r).map(x=>x.d),(r.serie||"")+"-"+(r.numero||"")].join(" ").toLowerCase().includes(q)))
-    .sort((a,b)=>b.fecha.localeCompare(a.fecha)||b.creado-a.creado);
+    .sort((a,b)=>(filtro==="pend"?String((prodFicha(a)||{}).vence||"9").localeCompare(String((prodFicha(b)||{}).vence||"9")):0)||b.fecha.localeCompare(a.fecha)||b.creado-a.creado);
   $("count").textContent=todo?`${vis.length} resultado${vis.length===1?"":"s"} en todos los meses`:`${vis.length} registro${vis.length===1?"":"s"} en ${lblMes(mes)}`;
   $("list").innerHTML=vis.length&&window.__facOk&&MQ_TAB.matches?tablaMov(vis):vis.length?vis.slice(0,300).map(r=>filaMov(r,true)).join("")
     :`<div class="empty">${q?"No hay resultados para tu búsqueda.":`No hay movimientos en ${lblMes(mes)}.<br>Toca <b>+ Registrar</b> para agregar el primero.`}</div>`;
@@ -3353,6 +3364,7 @@ async function leerPDFComprobante(file){
 $("qrDoc").addEventListener("change",async e=>{
   const f=e.target.files[0]; e.target.value=""; if(!f)return;
   clearTimeout(qrTimer);
+  if(esXML(f)){leerXML(f);return}
   if(f.type==="application/pdf"||/\.pdf$/i.test(f.name)){leerPDFComprobante(f);return}
   let img; try{img=await createImageBitmap(f)}catch{$("escMsg").textContent="Ese archivo no se puede abrir. Sube un PDF o una imagen.";return}
   leerImagenComprobante(img);
@@ -4897,8 +4909,8 @@ async function enlaceDeRegistroCorreo() {
 }
 function compartirCBO(){
   if(!esAdmin()){toast("Solo el administrador comparte CBO");return}
-  const enlace="https://josueoo07.github.io/cbo-finanzas/";
-  const texto="Instala CBO, la app de Casa Bonita Oregón:\n"+enlace+"\n\n1. Ábrelo en Chrome y toca «Instalar» (o «Agregar a pantalla principal»).\n2. Entra con tu correo personal.\n3. Escribe tus nombres y apellidos y crea tu PIN.";
+  const enlace="https://josueoo07.github.io/cbo-finanzas/instalar.html";
+  const texto="Instala CBO, la app de Casa Bonita Oregón:\n"+enlace+"\n\n1. Abre el enlace y toca «Instalar CBO».\n2. Entra con tu correo personal.\n3. Escribe tus nombres y apellidos y crea tu PIN.";
   if(!window.open("https://wa.me/?text="+encodeURIComponent(texto),"_blank"))window.prompt("Copia este enlace para compartirlo",enlace);
 }
 $("compartirAcceso").onclick=async()=>{
@@ -5455,10 +5467,15 @@ botonWA("movCPWa",false); botonWA("movCPWa2",true);
 
 
 if("serviceWorker" in navigator){
-  // Busca la versión nueva en cada apertura y recarga una sola vez cuando llega
-  const habia=!!navigator.serviceWorker.controller; let recargado=false;
-  navigator.serviceWorker.addEventListener("controllerchange",()=>{if(habia&&!recargado){recargado=true;try{sessionStorage.setItem("cbo-sin-intro","1")}catch{}location.reload()}});
-  window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>r.update()).catch(()=>{}));
+  // Busca la versión nueva al abrir, al volver del segundo plano y cada media hora. Si estás escribiendo, espera a que termines
+  let habia=!!navigator.serviceWorker.controller,nueva=false,ult=0,reg=null;
+  const ocupado=()=>{const a=document.activeElement;return !!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&a.value)||!$("escaner").hidden||[...document.querySelectorAll(".overlay:not([hidden])")].some(o=>o.id!=="ovQuien"||[...o.querySelectorAll("input")].some(x=>x.value))};
+  const poner=()=>{if(ocupado()){setTimeout(poner,3000);return}try{sessionStorage.setItem("cbo-sin-intro","1")}catch{}location.reload()};
+  navigator.serviceWorker.addEventListener("controllerchange",()=>{if(!habia){habia=true;return}if(!nueva){nueva=true;poner()}});
+  window.cboBuscar=async()=>{if(!reg)throw new Error("sin registro");ult=Date.now();await reg.update();return reg.installing||reg.waiting||nueva?"nueva":""};
+  const buscar=()=>{if(reg&&document.visibilityState==="visible"&&Date.now()-ult>60000)cboBuscar().catch(()=>{})};
+  document.addEventListener("visibilitychange",buscar);window.addEventListener("online",buscar);setInterval(buscar,1800000);
+  window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>{reg=r;return cboBuscar()}).catch(()=>{}));
 }
 
 /* ===== Barra Deluxe: indicador deslizante, onda al tocar, vibración y aviso de pendientes ===== */
@@ -9018,7 +9035,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-vernuevo]"
    Cada cambio queda escrito en el equipo hasta que Google confirma que lo guardó. Sin señal, con Google lento
    o si se cierra la app, se envía solo después. Al recargar, lo que falta enviar nunca se borra de la pantalla. */
 var segHechos=[],segOcupado=false,segT=null,segN=0;
-function segEs(col){return col==="compdet"||col==="asientos"}
+function segEs(col){return col==="compdet"||col==="asientos"||col==="cierres"}
 function segK(s){s=s||sesion;return"cbo-ctlcola:"+(s?s.u:"")}
 function segLeer(s){const q=leerLS(segK(s),[]);return Array.isArray(q)?q:[]}
 function segEscribir(q,s){guardarLS(segK(s),q);try{pintarCola()}catch(e){}}
@@ -9047,7 +9064,7 @@ async function segEnviar(){
   if(sesion===ses&&segLeer(ses).length){clearTimeout(segT);segT=setTimeout(segEnviar,espera||3000)}}
 // Sobre lo que trajo Google se vuelve a poner lo que falta enviar y lo que se guardó mientras llegaba la respuesta
 function segAplicar(desde){segHechos.filter(h=>h.fin>=desde).concat(segLeer()).forEach(o=>{const L=(ctl[o.col]||[]).filter(x=>x&&x.id!==o.id);if(o.op!=="borrar")L.push(o.rec);ctl[o.col]=L})}
-function segHuella(){return JSON.stringify([ctl.compdet||[],ctl.asientos||[]])}
+function segHuella(){return JSON.stringify([ctl.compdet||[],ctl.asientos||[],ctl.cierres||[]])}
 window.addEventListener("online",()=>{segN=0;segEnviar()});
 setInterval(()=>{if(segLeer().length)segEnviar();if(invCola.length&&sesion&&!esDemo())invCargar()},60000);
 setTimeout(()=>{if(segLeer().length)segEnviar()},2500);
@@ -9136,7 +9153,7 @@ function prodGuardar(r,antes){
   const items=(r.comprobante==="ninguno"?[]:fProds).filter(x=>String(x.d||"").trim()&&+x.c>0).map(x=>({c:+x.c,u:x.u||"",d:String(x.d).trim().slice(0,160),p:+x.p||0,t:r2(+x.t||(+x.c*+x.p)||0)}));
   if(idA&&idA!==id&&vieja)ctlBorrarRec("compdet",idA);
   if(!id)return;const pago={est:facPago,fecha:facPago==="pag"?(facFecPago||r.fecha):""};if(!items.length&&facPago!=="pend"&&!(vieja&&vieja.pago&&vieja.pago.est==="pag"&&vieja.pago.fecha!==r.fecha)){if(vieja&&vieja.id===id)ctlBorrarRec("compdet",id);return}
-  ctlGuardarRec("compdet",Object.assign({},vieja||{},{id,obra:r.obra||"",fecha:r.fecha,items,ci:facCI?1:0,pago,ts:Date.now(),por:(vieja&&vieja.por)||quien}));
+  ctlGuardarRec("compdet",Object.assign({},vieja||{},{id,obra:r.obra||"",fecha:r.fecha,items,ci:facCI?1:0,pago,vence:facVence||"",nom:r.desc||"",total:r.monto,sube:r.tipo==="gasto"?precLista(items,{id,ci:facCI,fecha:r.fecha,ruc:r.ruc}).filter(v=>v.sube).slice(0,5).map(v=>({d:v.d.slice(0,60),pct:v.sube.pct})):[],ts:Date.now(),por:(vieja&&vieja.por)||quien}));
 }
 (function(){const q=store.remove;store.remove=async id=>{const r=rows.find(x=>String(x.id)===String(id)),f=r&&prodFicha(r);const s=await q(id);if(f)ctlBorrarRec("compdet",f.id);return s}})();
 
@@ -9209,7 +9226,7 @@ async function prodPasar(){const P=pInv,f=prodFicha(P.r),L=P.L.filter(o=>o.k&&o.
 // Computadora: hoja completa. Celular y tableta: el registro por pasos de siempre
 const MQ_TAB=matchMedia("(min-width:1100px)");
 function facPC(){return document.getElementById("f").classList.contains("fac")}
-let prodVer=false,facLugar=()=>{};
+let prodVer=false,facVence="",facLugar=()=>{};
 let prodAb=-1,facCI=false,facAuto=false,facPago="pag",facFecPago="";
 const facVenta=()=>fTipo==="ingreso";
 function pagoDe(r){const f=prodFicha(r);return f&&f.pago?f.pago:{est:"pag",fecha:r.fecha}}
@@ -9242,7 +9259,7 @@ function esPend(r){return (r.comprobante||"ninguno")!=="ninguno"&&!esPlanilla(r)
   pon("facLin",$("prodBox"));pon("facPieI",$("detBox"),$("irPagoPla"),$("irPagoSun"));
   pon("facMonto",f.querySelector(".monto-big"));
   // Documento al costado: se suelta, se sube o se escanea, y queda a la vista mientras revisas
-  $("facDoc").innerHTML=`<div class="fac-suelta" id="facSuelta">${IC('<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M12 18v-6M9.5 14.5L12 12l2.5 2.5"/>')}<b>Sube la factura y se llena sola</b><p>PDF o foto. Lee el RUC, la fecha, los productos, las cantidades y el total.</p><div class="fac-sube"><label class="btn pri">Subir PDF o foto<input type="file" id="facFile" accept="application/pdf,.pdf,image/*" hidden></label></div></div><div class="fac-ver" id="facVer" hidden></div>`;
+  $("facDoc").innerHTML=`<div class="fac-suelta" id="facSuelta">${IC('<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M12 18v-6M9.5 14.5L12 12l2.5 2.5"/>')}<b>Sube la factura y se llena sola</b><p>PDF, foto o XML. Lee el RUC, la fecha, los productos, las cantidades y el total.</p><div class="fac-sube"><label class="btn pri">Subir archivo<input type="file" id="facFile" accept="application/pdf,.pdf,image/*,.xml,text/xml,application/xml,.zip,application/zip" hidden></label></div></div><div class="fac-ver" id="facVer" hidden></div>`;
   const sube=$("facSuelta").querySelector(".fac-sube");$("btnQR").className="btn2";$("btnQR").innerHTML="Usar la cámara";sube.append($("btnQR"));
   $("btnFoto").className="btnlink";sube.append($("btnFoto"),$("fotoIn"));
   $("nro").addEventListener("input",()=>{const n=$("nro"),p=n.selectionStart,u=n.value.toUpperCase();if(u!==n.value){n.value=u;try{n.setSelectionRange(p,p)}catch(e){}}});
@@ -9256,9 +9273,9 @@ function esPend(r){return (r.comprobante||"ninguno")!=="ninguno"&&!esPlanilla(r)
   const m=$("monto");m.addEventListener("input",()=>{facAuto=facPC()&&!m.value.trim();facPintar()});
   $("segPago").onclick=e=>{const b=e.target.closest("button");if(!b)return;facPago=b.dataset.v;facFecPago=facPago==="pag"?$("fecha").value:"";facPintar()};
   $("segTipo").addEventListener("click",()=>facPintar());$("segComp").addEventListener("click",()=>{facCI=fComp==="boleta";facRecalc();prodPintar();facPintar()});
-  const leer=async x=>{if(!x)return;$("escaner").hidden=false;if(x.type==="application/pdf"||/\.pdf$/i.test(x.name||""))return leerPDFComprobante(x);let img;try{img=await createImageBitmap(x)}catch(e){$("escMsg").textContent="Ese archivo no se puede abrir. Sube un PDF o una imagen.";return}return leerImagenComprobante(img)};
+  const leer=x=>docLeer(x);
   $("facFile").onchange=e=>{const x=e.target.files[0];e.target.value="";leer(x)};
-  ["dragover","drop"].forEach(t=>f.addEventListener(t,e=>{if(!e.dataTransfer||![...e.dataTransfer.types].includes("Files"))return;e.preventDefault();$("facDoc").classList.toggle("sobre",t==="dragover");if(t==="drop")leer(e.dataTransfer.files[0])}));
+  ["dragover","drop"].forEach(t=>f.addEventListener(t,e=>{if(!e.dataTransfer||![...e.dataTransfer.types].includes("Files"))return;e.preventDefault();$("facDoc").classList.toggle("sobre",t==="dragover");if(t==="drop")leer([...e.dataTransfer.files])}));
   f.addEventListener("dragleave",()=>$("facDoc").classList.remove("sobre"));
   if($("facEj"))$("facEj").onclick=async()=>{try{const r=await fetch("../_simulador/propuesta/factura-ejemplo.pdf");leer(new File([await r.blob()],"factura-ejemplo.pdf",{type:"application/pdf"}))}catch(x){toast("No se encontró la factura de ejemplo")}};
   $("fotoPrev").onclick=()=>$("facVer").classList.toggle("grande");$("fotoPrev").title="Clic para ampliar";
@@ -9318,7 +9335,7 @@ function prodMemoria(){const g=new Map();(ctl.compdet||[]).slice().sort((a,b)=>S
 /* ----- Movimientos en tabla (computadora): número, quién, qué se compró, sin IGV, total y estado ----- */
 let movOrd={k:"fecha",d:-1};
 MQ_TAB.addEventListener("change",()=>{if($("ov").hidden)facLugar();renderMov()});
-const movEstado=r=>esPlanilla(r)?["Pagado","ok"]:esPagoSun(r)?["Pagado","ok"]:esPend(r)?[r.tipo==="ingreso"?"Por cobrar":"Por pagar","av"]:[r.tipo==="ingreso"?"Cobrado":"Pagado","ok"];
+let movEstado=r=>esPlanilla(r)?["Pagado","ok"]:esPagoSun(r)?["Pagado","ok"]:esPend(r)?[r.tipo==="ingreso"?"Por cobrar":"Por pagar","av"]:[r.tipo==="ingreso"?"Cobrado":"Pagado","ok"];
 const prodCorto=(r,n)=>{const L=prodItems(r);return L.length?L.slice(0,n).map(x=>`<span class="mp"><b>${prodCant(x.c)}${x.u&&x.u!=="und"?" "+esc(x.u):""}</b> ${esc(x.d)}</span>`).join("")+(L.length>n?`<span class="mp mas">y ${L.length-n} más</span>`:""):""};
 function tablaMov(vis){
   const val={fecha:r=>r.fecha,num:r=>(r.serie||"")+String(r.numero||"").padStart(9,"0"),desc:r=>String(r.desc||"").toUpperCase(),base:r=>neto(r),monto:r=>r.monto,est:r=>movEstado(r)[0]};
@@ -9337,13 +9354,14 @@ function movChico(r,p){const L=prodItems(r),x=prodFicha(r),e=movEstado(r),c=r.ti
   return`<div class="mch-t"><span class="amtg ${c}">${c==="in"?"+":"−"} ${fmt(r.monto)}</span><span class="est ${e[1]}">${e[0]}</span></div><b>${esc(titulo(r.desc||r.categoria||"Sin nombre"))}</b>
     <p class="mch-d">${fechaCorta(r.fecha)} ${r.fecha.slice(0,4)} · ${esc(sin?"Sin comprobante":[COMP_TXT[r.comprobante]||"",[r.serie,r.numero].filter(Boolean).join("-")].join(" ").trim())}${r.obra?"<br>"+esc(titulo(r.obra)):""}</p>
     ${L.length?`<div class="mch-p">${L.map((y,i)=>`<div${i>2?' class="mas"':""}><b>${prodCant(y.c)}</b><span>${esc(y.d)}</span><span class="num">${fmt(y.t)}</span></div>`).join("")}${L.length>3?`<button type="button" class="btnlink" data-prod="todo">Ver los ${L.length} productos</button>`:""}</div>`:""}
+    ${L.length&&r.tipo==="gasto"?precHTML(precLista(L,{id:x.id,ci:x.ci,fecha:r.fecha,ruc:r.ruc})):""}
     ${mio&&esPend(r)&&x?`<button type="button" class="btn pri" data-prod="pago">${c==="in"?"Registrar cobro":"Registrar pago"}</button>`:""}
     ${inv?(x.inv?`<p class="prod-ya">✓ Ya pasó al inventario de ${esc(titulo(x.inv.obra))}</p>`:'<button type="button" class="btn2" data-prod="inv">Pasar al inventario</button>'):""}
     <details class="mch-m"><summary>Más datos</summary>${fila("Categoría",esc(r.categoria||""))}${fila("RUC / DNI",esc(r.ruc||""))}${p.igv?fila("Valor sin IGV",fmt(p.base))+fila("IGV",fmt(p.igv)):""}${r.detraccion?fila(`Detracción ${r.detPct||""}%`,fmt(r.detMonto||0)):""}${fila("Registrado por",r.por?esc(titulo(r.por)):"")}</details>
     ${r.fotoUrl?(/^data:image\//.test(r.fotoUrl)?`<details class="mch-m"><summary>Ver el comprobante</summary><img class="foto" src="${r.fotoUrl}" alt="Foto del comprobante"></details>`:`<a class="btnlink" href="${esc(r.fotoUrl)}" target="_blank" rel="noopener">Ver el comprobante</a>`):""}`}
 $("movDet").addEventListener("click",e=>{const b=e.target.closest('[data-prod="todo"],[data-prod="pago"]'),r=movSel;if(!b||!r)return;
   if(b.dataset.prod==="todo"){b.parentElement.classList.add("todos");b.remove();return}
-  if(bloqueaAjeno(r))return;ctlGuardarRec("compdet",Object.assign({},prodFicha(r),{pago:{est:"pag",fecha:hoyISO}}));renderMov();abrirMov(r.id);toast(r.tipo==="ingreso"?"Cobro registrado hoy":"Pago registrado hoy")});
+  if(bloqueaAjeno(r,1))return;ctlGuardarRec("compdet",Object.assign({},prodFicha(r),{pago:{est:"pag",fecha:hoyISO}}));renderMov();abrirMov(r.id);toast(r.tipo==="ingreso"?"Cobro registrado hoy":"Pago registrado hoy")});
 window.__facOk=1;
 /* ===== Libros contables: salen solos de los movimientos. Formatos SUNAT (R.S. 234-2006) ===== */
 /* LIBROS-INICIO (cálculo sin pantalla: se prueba aparte) */
@@ -9431,10 +9449,10 @@ function libRegistro(d,tipo){
     :[["N° correlativo"],["Fecha de emisión","",0,1,"Fecha"],["Fecha de vencimiento"],["Tipo",G1],["Serie",G1],["Año DUA",G1],["Número",G1,0,2],["Tipo doc.",G2],["Número",G2],["Nombre o razón social",G2,0,1,V?"Cliente":"Proveedor"],
       ...["Para operaciones gravadas","Para gravadas y no gravadas","Para no gravadas"].flatMap((g,i)=>[["Base imponible",g,1],["IGV",g,1,i?0:1]]),["Adquisiciones no gravadas","",1],["ISC","",1],["Otros tributos","",1],["Importe total","",1,1,"Total"],["N° comprobante no domiciliado"],["Número","Constancia de detracción"],["Fecha","Constancia de detracción"],["Tipo de cambio"],...R];
   const filas=L.map(r=>{
-    const p=partes(r),doc=String(r.ruc||"").replace(/\D/g,""),td=doc.length===11?"6":doc.length===8?"1":"",c=d.corr.get(r.id),t=COD[r.comprobante]||"00";
+    const vf=(prodFicha(r)||{}).vence,vc=vf?libFe(vf):"",p=partes(r),doc=String(r.ruc||"").replace(/\D/g,""),td=doc.length===11?"6":doc.length===8?"1":"",c=d.corr.get(r.id),t=COD[r.comprobante]||"00";
     let b=r2(p.base),g=r2(p.igv),n=r2(p.noG);if(!V&&r.comprobante!=="factura"){b=g=0;n=r2(r.monto)}
-    const f=V?[c,libFe(r.fecha),"",t,r.serie||"",r.numero||"",td,doc,r.desc||"",0,b,0,n,0,g,0,r2(r.monto),"","","","",""]
-      :[c,libFe(r.fecha),"",t,r.serie||"","",r.numero||"",td,doc,r.desc||"",b,g,0,0,0,0,n,0,0,r2(r.monto),"","","","","","","",""];
+    const f=V?[c,libFe(r.fecha),vc,t,r.serie||"",r.numero||"",td,doc,r.desc||"",0,b,0,n,0,g,0,r2(r.monto),"","","","",""]
+      :[c,libFe(r.fecha),vc,t,r.serie||"","",r.numero||"",td,doc,r.desc||"",b,g,0,0,0,0,n,0,0,r2(r.monto),"","","","","","","",""];
     f.id=r.id;f.cel={1:libFe(r.fecha).slice(0,5),[V?5:6]:[r.serie,r.numero].filter(Boolean).join("-")||"Sin número"};f.sub={[V?8:9]:f.cel[V?5:6]};return f});
   return{cols,filas:libTotal(cols,filas,"Totales",V?8:9),vacio:V?"No hay ventas con comprobante en este periodo.":"No hay compras con comprobante en este periodo."}}
 const LIB_H={
@@ -9582,9 +9600,9 @@ function libForm(tipo,x){
     f.addEventListener("input",leer);f.addEventListener("change",leer);
     f.addEventListener("click",e=>{const b=e.target.closest("button"),a=b&&b.dataset.lf;if(!a)return;
       if(a==="x")cerrarOv("ovLib");else if(a==="mas"){libF.L.push({c:"",d:0,h:0});libFormPintar()}else if(a==="menos"){libF.L.splice(+lin(b).dataset.li,1);libFormPintar()}
-      else if(a==="borrar"){if(!b.dataset.s){b.dataset.s=1;b.textContent="¿Borrar? Toca otra vez";return}ctlBorrarRec("asientos",libF.id);cerrarOv("ovLib");libPintar();toast("Asiento borrado")}});
+      else if(a==="borrar"){const vie=(ctl.asientos||[]).find(x=>x.id===libF.id);if(vie&&mesCerrado(vie.fecha)){$("libMsg").textContent=lblMes(vie.fecha.slice(0,7))+" está cerrado. Reábrelo para borrar este asiento.";return}if(!b.dataset.s){b.dataset.s=1;b.textContent="¿Borrar? Toca otra vez";return}ctlBorrarRec("asientos",libF.id);cerrarOv("ovLib");libPintar();toast("Asiento borrado")}});
     f.addEventListener("submit",e=>{e.preventDefault();const m=$("libMsg"),L=libF.L.filter(l=>l.d||l.h);
-      const mal=!libF.fecha?"Elige la fecha.":!libF.glosa.trim()?"Escribe de qué se trata.":L.some(l=>!l.c)?"Elige la cuenta de cada línea.":L.length<2?"Pon el monto en dos líneas o más.":Math.abs(libSuma())>.004?"El debe y el haber tienen que sumar igual.":"";
+      const vie=(ctl.asientos||[]).find(x=>x.id===libF.id),cer=[libF.fecha,vie&&vie.fecha].find(y=>mesCerrado(y)),mal=!libF.fecha?"Elige la fecha.":cer?lblMes(cer.slice(0,7))+" está cerrado. Reábrelo para cambiar sus asientos.":!libF.glosa.trim()?"Escribe de qué se trata.":L.some(l=>!l.c)?"Elige la cuenta de cada línea.":L.length<2?"Pon el monto en dos líneas o más.":Math.abs(libSuma())>.004?"El debe y el haber tienen que sumar igual.":"";
       if(mal){m.textContent=mal;return}
       ctlGuardarRec("asientos",Object.assign({},libF,{id:libF.id||"as-"+Date.now(),glosa:libF.glosa.trim(),L,obra:"",ts:Date.now(),por:quien}));cerrarOv("ovLib");libPintar();toast("Asiento guardado")})}
   libFormPintar();$("ovLib").hidden=false}
@@ -9614,6 +9632,179 @@ function libFormPintar(){
 })();
 
 try{render()}catch(e){console.error(e)}
+
+/* ===== v147: instalar con un toque ===== */
+let instEv=null;
+const instYa=()=>matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
+async function instalarCBO(){
+  if(!instEv){if(esDemo())window.open("instalar.html","_blank");else location.href="instalar.html";return}
+  const e=instEv;instEv=null;e.prompt();const r=await e.userChoice;instPintar();if(r.outcome==="accepted")toast("Instalando CBO…")}
+function instPintar(){
+  const b=$("instAcceso");if(b)b.hidden=instYa();
+  const c=$("instBtn");if(c)c.hidden=instYa();const t=$("cfgv-inst");if(t)t.textContent=instYa()?"Instalada en este equipo":"Sin instalar en este equipo";
+  const ini=document.querySelector('[data-sec="inicio"]'),ver=!!instEv&&!instYa()&&!!sesion&&!enEspera()&&!leerLS("cbo-inst-no",0);let x=$("bannerInst");
+  if(!ver){if(x)x.remove();return}if(x||!ini)return;
+  ini.insertAdjacentHTML("afterbegin",'<div class="aviso-nuevo" id="bannerInst"><div class="aviso-nuevo-f"><span class="aviso-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 4v10M8 10l4 4 4-4M5 19h14"/></svg></span><p><b>Instala CBO en este equipo</b><span>Se abre desde su ícono y se actualiza sola.</span></p><button class="btn" type="button" id="instSi">Instalar</button><button class="btnlink" type="button" id="instNo" aria-label="Ahora no">✕</button></div></div>');
+  $("instSi").onclick=instalarCBO;$("instNo").onclick=()=>{guardarLS("cbo-inst-no",1);instPintar()}}
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();instEv=e;instPintar()});
+window.addEventListener("appinstalled",()=>{instEv=null;instPintar();toast("CBO quedó instalada")});
+(function(){
+  $("entrarCorreo").parentElement.insertAdjacentHTML("beforeend",'<button class="btnlink" id="instAcceso" type="button" hidden>Instalar CBO en este equipo</button>');$("instAcceso").onclick=instalarCBO;
+  const a=document.querySelector('.cfg-item[data-cfg="acerca"]');
+  a.insertAdjacentHTML("beforebegin",'<details class="cfg-item" data-cfg="inst"><summary><i class="cfg-ic"><svg viewBox="0 0 24 24"><path d="M12 4v10M8 10l4 4 4-4M5 19h14"/></svg></i><span class="cfg-t"><b>Instalar y actualizar</b><small class="cfg-v" id="cfgv-inst"></small></span><svg class="cfg-ch" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></summary><div class="cfg-body"><p class="hint" id="instVer" style="margin:0 0 10px"></p><div class="inst-acc"><button type="button" class="btn" id="instBtn">Instalar en este equipo</button><button type="button" class="btn2" id="instAct">Buscar actualización</button><a class="btn2" href="instalar.html" target="_blank" rel="noopener">Instalar en otro equipo</a></div></div></details>');
+  $("instBtn").onclick=instalarCBO;
+  const ver=async()=>{let v="";try{v=((await caches.keys()).map(k=>(k.match(/^cbo-v(\d+)/)||[])[1]).filter(Boolean).sort((x,y)=>y-x)[0])||""}catch(e){}$("instVer").textContent=(v?`Versión ${v}. `:"")+"CBO busca versiones nuevas sola cada vez que la abres."};
+  document.querySelector('.cfg-item[data-cfg="inst"]').addEventListener("toggle",ver);
+  $("instAct").onclick=async e=>{const b=e.target;b.disabled=true;b.textContent="Buscando…";let r="";try{r=await cboBuscar()}catch(x){r="error"}b.disabled=false;b.textContent="Buscar actualización";toast(r==="nueva"?"Hay una versión nueva. CBO se actualiza sola en un momento.":r==="error"?"No se pudo buscar. Revisa tu internet.":"Ya tienes la última versión")};
+  const ps=ponerSesion;ponerSesion=function(){const r=ps.apply(this,arguments);try{instPintar()}catch(e){}return r};instPintar();
+})();
+
+/* ===== v147: XML de la factura electrónica (datos exactos, sin leer imágenes) ===== */
+/* XML-INICIO */
+const xmlHijos=(e,n)=>e?[...e.children].filter(x=>x.localName===n):[];
+const xmlUno=(e,...p)=>p.reduce((a,n)=>a&&xmlHijos(a,n)[0]||null,e),xmlT=e=>e?e.textContent.trim():"",xmlDeep=(e,n)=>e?e.getElementsByTagNameNS("*",n)[0]||null:null;
+const XML_NO={CreditNote:"Es una nota de crédito, no una factura. Regístrala a mano.",DebitNote:"Es una nota de débito, no una factura. Regístrala a mano.",ApplicationResponse:"Ese archivo es la constancia de SUNAT. Sube el XML de la factura.",DespatchAdvice:"Ese archivo es una guía de remisión, no una factura."};
+function xmlTexto(b){const u=new Uint8Array(b),h=new TextDecoder("latin1").decode(u.slice(0,200)),e=(h.match(/encoding\s*=\s*["']([\w-]+)["']/i)||[])[1]||"utf-8";let d;try{d=new TextDecoder(e)}catch(x){d=new TextDecoder("utf-8")}return d.decode(u).replace(/^﻿/,"").trim()}
+function xmlFactura(t,propio){
+  const R=new DOMParser().parseFromString(t,"text/xml").documentElement;if(!R||R.localName==="parsererror"||R.getElementsByTagName("parsererror").length)return{error:"Ese archivo XML está dañado."};
+  if(R.localName!=="Invoice")return{error:XML_NO[R.localName]||"Ese XML no es de una factura o boleta electrónica."};
+  const num=e=>+xmlT(e)||0,r2x=n=>Math.round(n*100)/100,per=n=>{const p=xmlUno(R,n),ids=p?[...p.getElementsByTagNameNS("*","PartyIdentification")].map(x=>xmlT(xmlUno(x,"ID"))):[],id=ids.find(x=>/^\d{8,11}$/.test(x))||xmlT(xmlDeep(p,"CustomerAssignedAccountID"));return{id,nom:(xmlT(xmlDeep(p,"RegistrationName"))||xmlT(xmlDeep(p,"Name"))).replace(/\s+/g," ")}};
+  const em=per("AccountingSupplierParty"),cl=per("AccountingCustomerParty"),ven=em.id===propio,ter=ven?cl:em;
+  const [serie,...nn]=xmlT(xmlUno(R,"ID")).toUpperCase().split("-"),tc=xmlT(xmlUno(R,"InvoiceTypeCode")),mon=xmlT(xmlUno(R,"DocumentCurrencyCode"))||"PEN",total=num(xmlUno(R,"LegalMonetaryTotal","PayableAmount"));
+  // Solo el IGV, en la moneda del comprobante (no el impuesto a las bolsas ni otros)
+  const sub=xmlHijos(R,"TaxTotal").flatMap(x=>xmlHijos(x,"TaxSubtotal")).filter(x=>{const i=xmlT(xmlUno(x,"TaxCategory","TaxScheme","ID")),a=xmlUno(x,"TaxAmount"),c=a&&a.getAttribute("currencyID");return(i==="1000"||i==="1016")&&(!c||c===mon)}),igv=r2x(sub.reduce((a,x)=>a+num(xmlUno(x,"TaxAmount")),0));
+  const items=xmlHijos(R,"InvoiceLine").map(l=>{const q=xmlUno(l,"InvoicedQuantity"),c=Math.round((num(q)||1)*1000)/1000,p0=num(xmlUno(l,"Price","PriceAmount")),t=p0>0?r2x(num(xmlUno(l,"LineExtensionAmount"))||c*p0):0;
+    return{c,u:prodUnidad(q&&q.getAttribute("unitCode")),d:xmlHijos(xmlUno(l,"Item"),"Description").map(xmlT).join(" ").replace(/\s+/g," ").slice(0,160),p:Math.round((t?t/c:0)*10000)/10000,t}}).filter(x=>x.d);
+  const PT=xmlHijos(R,"PaymentTerms"),cred=PT.some(x=>/^cr[eé]dito$/i.test(xmlT(xmlUno(x,"PaymentMeansID")))),cuo=PT.map(x=>xmlT(xmlUno(x,"PaymentDueDate"))).filter(Boolean).sort(),vence=cuo[0]||xmlT(xmlUno(R,"DueDate"));
+  return{movimiento:ven?"ingreso":"gasto",comprobante:tc==="03"?"boleta":"factura",serie,numero:nn.join("-").replace(/^0+(?=\d)/,""),total,igv,fecha:xmlT(xmlUno(R,"IssueDate")).slice(0,10),rucTercero:ter.id||"",nombre:ter.nom,rucs:[em.id,cl.id].filter(Boolean),items,moneda:mon,credito:cred,vence:cred?vence.slice(0,10):"",cuotas:cuo.length,ajena:!ven&&cl.id!==propio&&tc!=="03"}}
+// ZIP de SUNAT o del proveedor: se busca la factura adentro
+async function zipXML(b){
+  const v=new DataView(b),n=b.byteLength;let f=n-22;while(f>=0&&v.getUint32(f,true)!==0x06054b50)f--;if(f<0)return[];
+  let p=v.getUint32(f+16,true),k=Math.min(v.getUint16(f+10,true),60);const out=[];
+  for(;k>0&&p+46<=n&&v.getUint32(p,true)===0x02014b50;k--){const met=v.getUint16(p+10,true),tam=v.getUint32(p+20,true),real=v.getUint32(p+24,true),ln=v.getUint16(p+28,true),sig=46+ln+v.getUint16(p+30,true)+v.getUint16(p+32,true),lo=v.getUint32(p+42,true),nom=new TextDecoder().decode(new Uint8Array(b,p+46,ln));
+    p+=sig;if(!/\.xml$/i.test(nom)||real>2e7||lo+30>n)continue;
+    const i=lo+30+v.getUint16(lo+26,true)+v.getUint16(lo+28,true),d=b.slice(i,i+tam);
+    if(met===0)out.push(d);else if(met===8&&"DecompressionStream" in window)try{out.push(await new Response(new Blob([d]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer())}catch(e){}}
+  return out}
+/* XML-FIN */
+const esXML=f=>/\.(xml|zip)$/i.test(f.name||"")||/\/(xml|zip|x-zip-compressed)$/i.test(f.type||""),esPDF=f=>f.type==="application/pdf"||/\.pdf$/i.test(f.name||"");
+async function leerXML(f){
+  $("escaner").classList.add("leyendo");$("escMsg").textContent="Leyendo la factura electrónica…";
+  try{const b=await f.arrayBuffer(),zip=new Uint8Array(b.slice(0,2)).join()==="80,75",L=(zip?await zipXML(b):[b]).map(x=>xmlFactura(xmlTexto(x),RUC_CBO)),q=L.find(x=>!x.error);
+    if(!q){$("escMsg").textContent=L.length?L[0].error:"Ese archivo ZIP no trae el XML de una factura.";return false}
+    const sol=q.moneda==="PEN";aplicarTexto(Object.assign({},q,sol?{}:{total:0,igv:0}));
+    if(q.nombre&&!$("desc").value.trim())$("desc").value=q.nombre;
+    // En otra moneda no se copian los precios: se sumarían como si fueran soles
+    prodPoner(sol?q.items:q.items.map(x=>Object.assign({},x,{p:0,t:0})));
+    if(q.credito){facPago="pend";facFecPago="";facVence=q.vence;$("facVenceIn").value=q.vence}
+    const a=$("avisoQR");a.textContent=`XML leído: ${q.serie}-${q.numero}${q.nombre?" de "+q.nombre.replace(/\.$/,""):""}. `+(sol?`Total ${fmt(q.total)}. Revisa y guarda.`:`Está en ${q.moneda==="USD"?"dólares":q.moneda}: ${q.total.toFixed(2)}. Escribe el total en soles.`)+(q.cuotas>1?` Se paga en ${q.cuotas} cuotas; puse la fecha de la primera.`:"")+(q.ajena?" Ojo: no está a nombre de Casa Bonita Oregón.":"");a.hidden=false;
+    facPintar();return true
+  }catch(e){console.error(e);$("escMsg").textContent="No se pudo leer ese archivo.";return false}
+  finally{$("escaner").classList.remove("leyendo")}}
+// Una entrada para cualquier archivo. Si llegan el XML y el PDF juntos: datos del XML, imagen del PDF
+async function docLeer(F){
+  F=[].concat(F).filter(Boolean);if(!F.length)return;const x=F.find(esXML),p=F.find(esPDF),i=F.find(f=>/^image\//.test(f.type||""));
+  $("escaner").hidden=false;
+  if(x){if(await leerXML(x)){if(p)pdfFoto(p);else if(i)createImageBitmap(i).then(guardarComoFoto).catch(()=>{});return}if(!p&&!i)return}
+  if(p)return leerPDFComprobante(p);
+  let img;try{img=await createImageBitmap(i||F[0])}catch(e){$("escMsg").textContent="Ese archivo no se puede abrir. Sube un PDF, una imagen o el XML.";return}
+  return leerImagenComprobante(img)}
+async function pdfFoto(f){const tok=fProdTok;try{const lib=await cargarPDFLib(),g=await(await lib.getDocument({data:await f.arrayBuffer()}).promise).getPage(1),b=g.getViewport({scale:1}),vp=g.getViewport({scale:Math.min(3,1600/Math.max(b.width,b.height))}),c=document.createElement("canvas");c.width=vp.width;c.height=vp.height;await g.render({canvasContext:c.getContext("2d"),viewport:vp,intent:"print"}).promise;if(tok===fProdTok&&!$("ov").hidden)guardarComoFoto(c)}catch(e){}}
+
+/* ===== v147: factura compartida desde WhatsApp ===== */
+const compCache="cbo-compartido";
+async function compTomar(){const c=await caches.open(compCache),F=[];for(const k of await c.keys()){const r=await c.match(k);if(r&&Date.now()-(+r.headers.get("x-ts")||0)<36e5){const b=await r.blob();F.push(new File([b],decodeURIComponent(r.headers.get("x-nombre")||"archivo"),{type:(r.headers.get("Content-Type")||b.type).split(";")[0]}))}}await caches.delete(compCache);return F}
+(function(){
+  if(!("caches" in window)||!COMP_LLEGO)return;
+  // Espera a que entres con tu PIN y a que se vayan las ventanas de inicio
+  const t0=Date.now(),ver=async()=>{const libre=sesion&&$("bloqueo").hidden&&$("ovQuien").hidden&&$("setup").hidden&&!document.querySelector(".overlay:not([hidden])");
+    if(!libre){if(Date.now()-t0<36e5)setTimeout(ver,400);return}
+    const F=await compTomar();if(!F.length){toast("No llegó el archivo. Compártelo otra vez.");return}
+    if(enEspera()||secOculta("movimientos")){toast("No tienes permiso para registrar facturas");return}
+    openF();docLeer(F)};
+  setTimeout(ver,600)})();
+
+/* ===== v147: aviso de precio que subió y quién vendió más barato ===== */
+const precN=d=>sinTildes(d).replace(/\s+/g," ").trim();
+function precHist(x,id){const n=precN(x.d),out=[];if(!n)return out;
+  (ctl.compdet||[]).forEach(f=>{if(f.id===id||!String(f.id).startsWith("det:gasto|"))return;(f.items||[]).forEach(y=>{if(+y.p>0&&precN(y.d)===n&&(y.u||"und")===(x.u||"und"))out.push({p:f.ci?y.p/(1+IGV):+y.p,f:f.fecha||"",ruc:String(f.id).split("|")[1],id:f.id,nom:f.nom||""})})});
+  return out.sort((a,b)=>b.f.localeCompare(a.f))}
+function precNom(h){if(h.nom)return titulo(h.nom);const r=rows.find(r=>prodId(r)===h.id);return r?titulo(r.desc||""):"otro proveedor"}
+// Se compara sin IGV; una diferencia de hasta 3% no se avisa
+function precVer(x,o){const p=o.ci?x.p/(1+IGV):+x.p;if(!(p>0))return null;const H=precHist(x,o.id).filter(h=>h.f<=o.fecha);if(!H.length)return null;
+  const a=H[0],lim=(+o.fecha.slice(0,4)-1)+o.fecha.slice(4),ruc=String(o.ruc||"").replace(/\D/g,"").replace(/^0+/,""),b=H.filter(h=>h.f>=lim&&h.ruc!==ruc).sort((m,n)=>m.p-n.p)[0];
+  const sube=p>a.p*1.03?{antes:a.p,ahora:p,pct:Math.round((p/a.p-1)*100),h:a}:null,bar=b&&b.p<p*.97?b:null;return sube||bar?{d:x.d,sube,bar}:null}
+const precLista=(L,o)=>L.map(x=>precVer(x,o)).filter(Boolean);
+function precHTML(V){if(!V.length)return"";const k=1+IGV,M=V.slice().sort((a,b)=>(b.sube?b.sube.pct:0)-(a.sube?a.sube.pct:0));
+  return`<div class="prec"><b>${V.some(v=>v.sube)?"Te subieron el precio":"Hay un precio más bajo"}</b>${M.slice(0,3).map(v=>`<p><strong>${esc(v.d)}</strong>${v.sube?`<span>Subió ${v.sube.pct}%: de ${fmt(v.sube.antes*k)} a ${fmt(v.sube.ahora*k)}</span>`:""}${v.bar?`<span>Más barato en ${esc(precNom(v.bar))}: ${fmt(v.bar.p*k)} (${fCorta(v.bar.f)})</span>`:""}</p>`).join("")}${M.length>3?`<small>Y ${M.length-3} más.</small>`:""}<small>Precios con IGV.</small></div>`}
+const precForm=()=>{const n=$("nro").value.trim().split("-"),r={tipo:fTipo,comprobante:fComp,ruc:$("ruc").value,serie:n.length>1?n[0]:"",numero:n.length>1?n.slice(1).join("-"):n[0]};return{id:prodId(r),ci:facCI,fecha:$("fecha").value||hoyISO,ruc:r.ruc}};
+function precPintar(){const b=$("prodPre");if(!b)return;const h=fTipo==="gasto"&&fProds.length?precHTML(precLista(fProds,precForm())):"";if(b.dataset.h!==h){b.dataset.h=h;b.innerHTML=h}}
+(function(){const P=prodPintar;prodPintar=function(){P.apply(this,arguments);const b=$("prodBox");if(b&&!b.hidden){b.insertAdjacentHTML("beforeend",'<div id="prodPre" aria-live="polite"></div>');precPintar()}};
+  const F=facPintar;facPintar=function(){const r=F.apply(this,arguments);precPintar();return r}})();
+
+/* ===== v147: fecha límite de pago ===== */
+const venceDias=r=>{const f=prodFicha(r);return f&&f.vence&&esPend(r)?Math.round((new Date(f.vence+"T12:00:00")-new Date(hoyISO+"T12:00:00"))/864e5):null};
+const venceTxt=r=>{const d=venceDias(r);if(d===null)return"";const f=fCorta(prodFicha(r).vence).slice(0,5);return d<0?"Venció "+f:d===0?"Vence hoy":d===1?"Vence mañana":"Vence "+f};
+function pagosPorVencer(){return rows.filter(r=>r.tipo==="gasto"&&esPend(r)).map(r=>({r,d:venceDias(r)})).filter(x=>x.d!==null&&x.d<=3).sort((a,b)=>a.d-b.d)}
+function verPend(){ir("movimientos");const c=document.querySelector('.chip[data-f="pend"]');if(c)c.click()}
+function pintarPagos(){
+  const ini=document.querySelector('[data-sec="inicio"]'),L=sesion&&!enEspera()&&!secOculta("movimientos")?pagosPorVencer():[];let b=$("bannerPagos");if(!L.length){if(b)b.remove();return}if(!ini)return;
+  const v=L.filter(x=>x.d<0).length,h=`<div class="aviso-nuevo-f"><span class="aviso-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><p><b>${L.length===1?(v?"Un pago vencido":"Un pago por vencer"):v?`${L.length} pagos: ${v} ${v===1?"vencido":"vencidos"}`:`${L.length} pagos por vencer`} · ${fmt(L.reduce((a,x)=>a+x.r.monto,0)).replace(" ","&nbsp;")}</b><span>${esc(titulo(L[0].r.desc||""))}: ${venceTxt(L[0].r).toLowerCase()}</span></p><button class="btn" type="button" id="pagosVer">Ver</button></div>`;
+  if(!b){ini.insertAdjacentHTML("afterbegin",'<div class="aviso-nuevo" id="bannerPagos"></div>');b=$("bannerPagos")}
+  if(b.dataset.h!==h){b.dataset.h=h;b.innerHTML=h;$("pagosVer").onclick=verPend}}
+(function(){
+  $("facPagoBox").insertAdjacentHTML("beforeend",'<label class="fac-vence" id="facVenceBox" hidden>Fecha límite<input type="date" id="facVenceIn"></label>');
+  $("facVenceIn").oninput=e=>{facVence=e.target.value};
+  const F=facPintar;facPintar=function(){const r=F.apply(this,arguments);$("facVenceBox").hidden=facPago!=="pend"||fComp==="ninguno";return r};
+  const A=facAbrir;facAbrir=function(op){const x=op.r&&fModo==="editar"?prodFicha(op.r):null;facVence=x&&x.vence||"";$("facVenceIn").value=facVence;return A.apply(this,arguments)};
+  const E=movEstado;movEstado=r=>{const t=venceTxt(r);return t?[t,venceDias(r)<0?"mal":"av"]:E(r)};
+  const R=render;render=function(){const r=R.apply(this,arguments);try{pintarPagos()}catch(e){console.error(e)}return r};
+  // También al abrir: la primera pintada ocurre antes de llegar a este código
+  const pp=()=>{try{pintarPagos()}catch(e){console.error(e)}},AP=aplicarPermisos;aplicarPermisos=function(){const r=AP.apply(this,arguments);pp();return r};setTimeout(pp,0);
+  const I=irAviso;irAviso=function(k){if(k==="pagos"&&sesion){verPend();return}return I(k)};
+})();
+
+/* ===== v147: cierre de mes ===== */
+const cieDe=m=>(ctl.cierres||[]).find(c=>c.mes===m),cieNom=m=>lblMes(m).toLowerCase();
+const mesCerrado=f=>!!(f&&cieDe(String(f).slice(0,7)));
+function cieError(f){const t=`${lblMes(String(f).slice(0,7))} está cerrado. ${esAdmin()?"Para cambiarlo, reábrelo en Libros contables.":"Pide al administrador que lo reabra."}`;toast(t);const e=new Error(t);e.code="cerrado";return e}
+(function(){
+  const S=Object.assign({},store),de=id=>rows.find(x=>String(x.id)===String(id));
+  // La foto y la obra sí se pueden completar: no cambian los montos
+  store.add=async r=>{if(mesCerrado(r.fecha))throw cieError(r.fecha);return S.add(r)};
+  store.edit=async(id,r)=>{const a=de(id);if(r.fecha)for(const f of[a&&a.fecha,r.fecha])if(mesCerrado(f))throw cieError(f);return S.edit(id,r)};
+  store.remove=async id=>{const a=de(id);if(a&&mesCerrado(a.fecha))throw cieError(a.fecha);return S.remove(id)};
+  const B=bloqueaAjeno;bloqueaAjeno=function(r,pago){if(B(r))return true;if(!pago&&r&&mesCerrado(r.fecha)){cieError(r.fecha);return true}return false};
+})();
+function cieLista(d){
+  const R=rows.filter(r=>r.fecha.slice(0,7)===mes),s=(n,a,b)=>`${n} ${n===1?a:b}`,L=[],add=(k,t)=>L.push([k,t]),sin=r=>(r.comprobante||"ninguno")==="ninguno";
+  const q=colaTotal(),des=d.A.some(a=>Math.abs(a.L.reduce((x,l)=>x+l.d-l.h,0))>=.005)||Math.abs(d.P.ta-d.P.tp)>=.005;
+  q?add("r",`${s(q,"cambio","cambios")} sin enviar a Google. Espera a que suban.`):add("ok","Todo está guardado en Google");
+  des?add("r","Los libros no cuadran"):add("ok","Los libros cuadran");
+  const i=R.filter(r=>!sin(r)&&!esPlanilla(r)&&(!r.serie||!r.numero||!r.ruc)).length,n=R.filter(r=>sin(r)&&!esPagoSun(r)&&!esPlanilla(r)).length,p=R.filter(esPend).length;
+  i?add("a",`${s(i,"comprobante","comprobantes")} sin serie, número o RUC`):add("ok","Los comprobantes tienen serie, número y RUC");
+  if(n)add("a",`${s(n,"movimiento","movimientos")} sin comprobante`);
+  if(p)add("i",`${s(p,"comprobante","comprobantes")} por pagar o cobrar. Podrás registrar el pago después.`);
+  if(!rows.some(r=>esPagoSun(r)&&r.serie===mes))add("i","Aún no registras el pago a SUNAT de este mes. Puedes hacerlo después.");
+  if(!R.length)add("a","Este mes no tiene movimientos");
+  return L}
+function ciePintar(){
+  const ya=$("cieBox");if(ya)ya.remove();const el=$("libros");if(!el||seccion!=="libros"||!libC||!el.querySelector(".lib-p,.lib-lista")||(!MQ_TAB.matches&&libAb)||mes>hoyISO.slice(0,7))return;
+  const c=cieDe(mes),adm=esAdmin(),N=lblMes(mes),act=mes===hoyISO.slice(0,7);let h;
+  if(c)h=`<div class="ph"><h2>${N} está cerrado</h2><span class="est ok">Cerrado</span></div><p class="hint">Lo cerró ${esc(titulo(c.por||""))} el ${fCorta(new Date(c.ts).toLocaleDateString("sv-SE"))}. Sus movimientos ya no se pueden cambiar por error.</p><div class="cie-acc">${puedeDescargar()?'<button type="button" class="btn" data-cie="bajar">Libros para el contador</button>':""}${adm?'<button type="button" class="btnlink" data-cie="abrir">Reabrir el mes</button>':""}</div>`;
+  else if(!adm)return;
+  else if(act)h=`<h2>Cierre de mes</h2><p class="hint">Podrás cerrar ${cieNom(mes)} cuando termine el mes. Para cerrar uno anterior, cámbialo arriba.</p>`;
+  else{const L=cieLista(libC),mal=L.some(x=>x[0]==="r");h=`<div class="ph"><h2>Cerrar ${cieNom(mes)}</h2></div><ul class="cie-l">${L.map(x=>`<li class="${x[0]}"><i aria-hidden="true">${x[0]==="ok"?"✓":x[0]==="i"?"i":"!"}</i><span>${x[1]}</span></li>`).join("")}</ul><p class="hint">Al cerrarlo, nadie cambia ni borra sus movimientos por error. Puedes reabrirlo cuando quieras.</p><div class="cie-acc"><button type="button" class="btn" data-cie="cerrar" ${mal?"disabled":""}>Cerrar ${cieNom(mes)}</button></div>`}
+  const s=`<section class="panel cie" id="cieBox">${h}</section>`,a=el.querySelector(".lib-rev,.lib-man,#libros>.note");a?a.insertAdjacentHTML("beforebegin",s):el.insertAdjacentHTML("beforeend",s)}
+(function(){
+  const P=libPintar;libPintar=function(){const r=P.apply(this,arguments);try{ciePintar()}catch(e){console.error(e)}return r};
+  MQ_TAB.addEventListener("change",()=>libPintar());
+  $("libros").addEventListener("click",e=>{const b=e.target.closest("[data-cie]");if(!b)return;e.stopImmediatePropagation();const k=b.dataset.cie;
+    if(k==="bajar"){libBajar(b,"todos");return}if(!esAdmin())return;
+    if(!b.dataset.s){b.dataset.s=1;b.textContent=k==="cerrar"?"¿Cerrar? Toca otra vez":"¿Reabrir? Toca otra vez";setTimeout(()=>{if(b.isConnected)libPintar()},4000);return}
+    if(k==="cerrar"){if(cieLista(libC).some(x=>x[0]==="r")){libPintar();return}ctlGuardarRec("cierres",{id:"cierre:"+mes,mes,obra:"",ts:Date.now(),por:quien});toast(lblMes(mes)+" quedó cerrado")}
+    else{ctlBorrarRec("cierres","cierre:"+mes);toast(lblMes(mes)+" quedó abierto")}libPintar()},true);
+})();
 </script>
 </body>
 </html>

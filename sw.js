@@ -1,10 +1,17 @@
 // CBO — permite instalar la app y abrirla aunque no haya señal.
-const CACHE="cbo-v146-navidad";
+const CACHE="cbo-v147-instalar",COMP="cbo-compartido";
 const ARCHIVOS=["./","index.html","firma-gerente.png","logo-recibo.png","logo-blanco.png","manifest.json","icon-192.png","icon-512.png","maskable-192.png","maskable-512.png"];
 self.addEventListener("install",e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ARCHIVOS.map(u=>new Request(u,{cache:"reload"})))));self.skipWaiting()});
-self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))));self.clients.claim()});
+self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE&&k!==COMP).map(k=>caches.delete(k)))));self.clients.claim()});
+// «Compartir» desde WhatsApp u otra app: el archivo queda en el celular y CBO lo lee al abrir. No sale a internet
+async function recibir(q){
+  try{const f=await q.formData(),L=f.getAll("doc").filter(x=>x&&x.size).slice(0,6);await caches.delete(COMP);const c=await caches.open(COMP);
+    for(let i=0;i<L.length;i++)await c.put("compartido/"+i,new Response(L[i],{headers:{"Content-Type":L[i].type||"application/octet-stream","x-nombre":encodeURIComponent(L[i].name||"archivo"),"x-ts":String(Date.now())}}));
+  }catch(e){}
+  return Response.redirect("./?compartido=1",303)}
 self.addEventListener("fetch",e=>{
   const u=new URL(e.request.url);
+  if(e.request.method==="POST"&&u.origin===location.origin&&u.pathname.endsWith("/compartir")){e.respondWith(recibir(e.request));return}
   if(e.request.method!=="GET"||u.origin!==location.origin)return; // los datos van siempre directo a Google
   // Abre al instante con lo guardado en el celular y trae la versión nueva por detrás (cuando cambia sw.js, la app se recarga sola)
   e.respondWith(caches.match(e.request,{ignoreSearch:true}).then(hit=>{
