@@ -821,7 +821,7 @@ const ADOR_F=[
   ["primavera","Día de la Primavera",9,y=>new Date(y,8,23),0],
   ["halloween","Halloween y Canción Criolla",10,y=>new Date(y,9,31),0],
   ["muertos","Día de Muertos (México)",11,y=>new Date(y,10,2),0],
-  ["navidad","Navidad",12,y=>new Date(y,11,25),0]
+  ["navidad","Navidad",12,y=>new Date(y,11,25),0,24]
 ];
 function adorHoy(h){h=h||new Date();const t=new Date(h.getFullYear(),h.getMonth(),h.getDate());let mejor=null,dm=99;
   for(const y of [t.getFullYear(),t.getFullYear()+1])for(const f of ADOR_F){if(f[0]==="cumple"&&quien!=="JOSUÉ VILLAR")continue;const dias=Math.round((f[3](y)-t)/864e5);if(f[5]!=null){if(dias>=0&&dias<=f[5])return f;continue}if(dias<=7&&dias>=-f[4]&&Math.abs(dias)<dm){dm=Math.abs(dias);mejor=f}}
