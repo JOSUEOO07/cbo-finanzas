@@ -6114,7 +6114,7 @@ function alAtras(){
   if(seccion==="obras"&&obraSel&&!matchMedia("(min-width:1100px)").matches){obraSel=null;renderObras();window.scrollTo(0,0);return true}
   if(MODO_OBRAS&&seccion==="control"&&typeof ctlVista!=="undefined"&&ctlVista!=="menu"){ctlVista="menu";ctlRender();window.scrollTo(0,0);return true}
   if(seccion==="libros"&&libAtras())return true;
-  if(visAtras())return true;
+  if(visAtras()||pptAtras())return true;
   if(seccion!=="inicio"&&!(MODO_OBRAS&&seccion==="tablero")){ir("inicio");window.scrollTo(0,0);return true}
   return false;
 }
@@ -8835,7 +8835,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-vernuevo]"
     if(k==="tareas"){const H=L.filter(r=>r.fecha===hoy());return [["Pendientes hoy",H.filter(r=>r.estado!=="Hecha").length],["Hechas hoy",H.filter(r=>r.estado==="Hecha").length]]}
     if(k==="ocambio")return [["Por firmar",L.filter(r=>r.estado==="Por firmar").length],["Firmadas",fmt(s(r=>r.estado==="Firmada"))]];
     return []};
-  function pintar(k){const el=$("mdl-"+k);if(!el)return;const D=DEF[k],L=lista(k),est=(D.campos.find(c=>c[0]==="estado"||c[0]==="tipo")||[])[3]||[];
+  function pintar(k){const el=$("mdl-"+k);if(!el)return;if(k==="presup"&&window.pptVista&&pptVista())return;const D=DEF[k],L=lista(k),est=(D.campos.find(c=>c[0]==="estado"||c[0]==="tipo")||[])[3]||[];
     let filas=L.map(r=>{const e=r.estado||r.tipo||"";return `<article class="panel mdl-it" data-mid="${escA(r.id)}">${r.foto?`<img class="mdl-foto" alt="" src="${r.foto}">`:""}<div class="mdl-tx"><b>${esc(D.tit(r)||"—")}</b><small>${esc(D.sub(r)||"")}</small></div>${e?`<span class="ctl-ch ${COLORES[e]||""}">${esc(e)}</span>`:""}
       <div class="mdl-acc">${(D.acc(r)||[]).filter(Boolean).map(a=>`<button type="button" class="btn2" data-macc="${a[0]}">${esc(a[1])}</button>`).join("")}<button type="button" class="btnlink" data-medit>Editar</button>${esAdmin()||r.por===quien?`<button type="button" class="btnlink" data-mborr>Borrar</button>`:""}</div></article>`}).join("");
     if(k==="agenda"){const ex=agendaExtra().filter(r=>r.fecha>=hoy()).sort((a,b)=>(a.fecha+(a.hora||"")).localeCompare(b.fecha+(b.hora||"")));if(ex.length)filas+=`<p class="pal-t" style="margin:16px 0 6px">También en tu agenda</p>`+ex.map(r=>`<article class="panel mdl-it mdl-ext"><div class="mdl-tx"><b>${esc(r.titulo)}</b><small>${esc([fCorta(r.fecha),r.hora,r.lugar].filter(Boolean).join(" · "))}</small></div><button type="button" class="btnlink" data-mir="${r.de}">Ver</button></article>`).join("")}
@@ -8846,7 +8846,8 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-vernuevo]"
   window.cboModPintar=pintar;
   document.body.insertAdjacentHTML("beforeend",`<div class="overlay" id="ovMdl" hidden><form class="sheet" id="mdlForm" novalidate></form></div>`);
   let edit=null,modK="";
-  function abrir(k,r,pre){modK=k;edit=r||null;const D=DEF[k],v=Object.assign({fecha:hoy(),estado:((D.campos.find(c=>c[0]==="estado")||[])[3]||[])[0]||""},pre||{},r||{});
+  window.cboModAbrir=abrir;
+  function abrir(k,r,pre,sim){if(k==="presup"&&!sim&&window.pptAbrir&&pptAbrir(r,pre))return;modK=k;edit=r||null;const D=DEF[k],v=Object.assign({fecha:hoy(),estado:((D.campos.find(c=>c[0]==="estado")||[])[3]||[])[0]||""},pre||{},r||{});
     if(D.mio&&!r&&!pre)v.quien=titulo(quien||"");
     const campo=c=>{const [id,lb,t,op,ob,soloAdm]=c,val=v[id]==null?"":String(v[id]);if(soloAdm&&!esAdmin())return "";
       const lst=typeof op==="function"?op():op,dl=lst&&t!=="estado"?`<datalist id="mdlL-${id}">${lst.map(x=>`<option value="${escA(x)}">`).join("")}</datalist>`:"";
@@ -11004,6 +11005,223 @@ function ciePintar(){
     if(!b.dataset.s){b.dataset.s=1;b.textContent=k==="cerrar"?"¿Cerrar? Toca otra vez":"¿Reabrir? Toca otra vez";setTimeout(()=>{if(b.isConnected)libPintar()},4000);return}
     if(k==="cerrar"){if(cieLista(libC).some(x=>x[0]==="r")){libPintar();return}ctlGuardarRec("cierres",{id:"cierre:"+mes,mes,obra:"",ts:Date.now(),por:quien});toast(lblMes(mes)+" quedó cerrado")}
     else{ctlBorrarRec("cierres","cierre:"+mes);toast(lblMes(mes)+" quedó abierto")}libPintar()},true);
+})();
+/* ===== v153: Presupuestos con la plantilla de la empresa (mano de obra: eléctricas y sanitarias) =====
+   La plantilla y sus precios NO van en este archivo: se leen del Excel y se guardan en «tarifas», que solo ve quien ve Presupuestos.
+   Ficha presup: p.pl={lugar,gg,ut,igv,esp:{e:[grupos],s:[grupos]},nota:{e,s,g}}  grupo={t,s,L}  partida=[descripción,unidad,metrado,precio,% extra,precio guía]  nota=[texto,va] */
+const PPT_E=[["e","Eléctricas","INSTALACIONES ELECTRICAS","II.EE"],["s","Sanitarias","INSTALACIONES SANITARIAS","II.SS"]],PPT_U=["pto","und","ml","glb","m2","m3"];
+let pptId="",pptV="e",pptBor=null,pptT=null,pptAb=new Set(),pptQ="",pptSolo=false,pptG={};
+const pptPl=()=>(ctl.tarifas||[]).find(x=>x.id==="plantilla"),pptDe=id=>pptBor&&pptBor.id===id?pptBor:(ctl.presup||[]).find(x=>x.id===id);
+const pptM=l=>l[2]*(1+(l[4]||0)/100),pptS=l=>pptM(l)*l[3],pptSG=g=>g.L.reduce((a,l)=>a+pptS(l),0),pptHay=G=>(G||[]).some(g=>g.L.some(l=>l[2]>0));
+const pptTx=s=>sinTildes(s).replace(/\s+/g," ").trim(),pptGk=g=>pptTx(g.t)+"|"+pptTx(g.s),pptFe=f=>String(f||"").split("-").reverse().join("/");
+// Los mismos pasos del Excel: cada especialidad se redondea en el resumen; gastos y utilidad salen del monto sin redondear
+function pptTot(p){const q=p.pl,x={};PPT_E.forEach(([k])=>{x[k]=(q.esp[k]||[]).reduce((a,g)=>a+pptSG(g),0)});x.cd=r2(x.e)+r2(x.s);x.gg=(x.e+x.s)*q.gg/100;x.ut=(x.e+x.s)*q.ut/100;x.sub=x.cd+x.gg+x.ut;x.igv=q.igv?x.sub*.18:0;x.tot=r2(x.sub+x.igv);return x}
+// Lo que tiene metrado es del presupuesto. De la plantilla salen los ítems: metrado y precio van vacíos, porque cambian en cada obra; el de la plantilla queda como guía
+function pptJunta(k,G){const R=visCopia(((pptPl()||{}).esp||{})[k]||[]);R.forEach(g=>g.L.forEach(l=>{l[5]=l[3];l[2]=l[3]=0}));
+  (G||[]).forEach(g=>{let d=R.find(x=>pptGk(x)===pptGk(g));if(!d){d={t:g.t,s:g.s||"",L:[]};R.push(d)}
+    // Dos partidas pueden llamarse igual: cada una toma el lugar de la que tiene su mismo precio o, si no hay, de la primera libre
+    const us=new Set(),n0=d.L.length,busca=(l,f)=>{const i=d.L.findIndex((x,j)=>j<n0&&!us.has(j)&&pptTx(x[0])===pptTx(l[0])&&f(x));if(i<0)return false;us.add(i);l[5]=l[5]||d.L[i][5];d.L[i]=l;return true};
+    visCopia(g.L).filter(l=>!busca(l,x=>x[5]===(l[5]||l[3]))).forEach(l=>{if(!busca(l,()=>true))d.L.push(l)})});return R}
+const pptLimpia=G=>G.map(g=>({t:g.t,s:g.s||"",L:g.L.filter(l=>l[2]>0)})).filter(g=>g.L.length);
+const pptLista=(p,k)=>pptG[k]||(pptG[k]=pptJunta(k,p.pl.esp[k]));
+// Cada cambio se ve al instante y se guarda al parar de escribir, también sin internet
+function pptYa(){clearTimeout(pptT);pptT=null;if(!pptBor)return;const b=pptBor;pptBor=null;visGuardar("presup",b)}
+function pptCambio(f){let p=pptDe(pptId);if(!p)return;if(!pptBor||pptBor.id!==p.id){pptYa();pptBor=p=visCopia(p)}f(p);p.monto=pptTot(p).tot;p.ts=Date.now();clearTimeout(pptT);pptT=setTimeout(pptYa,900)}
+function pptGuardaG(k){pptCambio(p=>{p.pl.esp[k]=pptLimpia(visCopia(pptG[k]))})}
+
+/* --- Leer el Excel de siempre: sirve para la plantilla y para traer un presupuesto ya hecho --- */
+const pptN=R=>Object.values(R.esp||{}).reduce((a,G)=>a+G.reduce((b,g)=>b+g.L.length,0),0);
+async function pptLeer(file){
+  await cargarJS("https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js");
+  const wb=XLSX.read(await file.arrayBuffer(),{type:"array",cellDates:true}),R={esp:{},nota:{e:[],s:[],g:[]},gg:7,ut:4},tx=v=>String(v==null?"":v).replace(/\s+/g," ").trim();
+  const hoja=n=>{const h=wb.Sheets[wb.SheetNames.find(x=>x.toLowerCase().replace(/[^a-z]/g,"")===n)];return h&&h["!ref"]?h:null},fin=h=>XLSX.utils.decode_range(h["!ref"]).e.r+1;
+  [["e","iiee"],["s","iiss"]].forEach(([k,n])=>{const h=hoja(n);if(!h)return;const G=[],N=fin(h),v=(L,i)=>(h[L+i]||{}).v;let i=1,tit=null,modo="";
+    while(i<=N&&!/^descripci/i.test(tx(v("A",i))))i++;
+    for(i++;i<=N;i++){const a=tx(v("A",i)),pc=a.match(/(\d+(?:\.\d+)?)\s*%/);
+      if(/^costo directo/i.test(a)){modo="fin";continue}if(/^gastos generales/i.test(a)){if(pc)R.gg=+pc[1];modo="fin";continue}if(/^utilidad/i.test(a)){if(pc)R.ut=+pc[1];continue}
+      if(/^notas?:?$/i.test(a)){modo="nota";continue}if(/^observaciones:?$/i.test(a)){modo="obs";continue}
+      // Las observaciones son de una obra en particular: quedan sin marcar
+      if(modo){if(modo!=="fin"&&a.length>3)R.nota[k].push([a.replace(/^[•-]\s*/,""),modo==="obs"||/no hay plano/i.test(a)?0:1]);continue}
+      if(a.length<3)continue;
+      const p=v("D",i),u=tx(v("B",i));
+      if(u&&typeof p==="number"){if(!G.length)G.push({t:"PARTIDAS",s:"",L:[]});const f=String((h["C"+i]||{}).f||"").match(/^\+?([\d.]+)\*1\.(\d\d?)$/);
+        G[G.length-1].L.push([a,u,f?+f[1]:Math.round((+v("C",i)||0)*1e4)/1e4,p,f?+(f[2]+"0").slice(0,2):0]);tit=null}
+      else if(!u&&p===undefined){if(tit&&!tit.s)tit.s=a;else{tit={t:a,s:"",L:[]};G.push(tit)}}}
+    R.esp[k]=G.filter(g=>g.L.length)});
+  if(!pptN(R))throw new Error("Ese Excel no tiene partidas en las hojas II.EE o II.SS");
+  const r=hoja("resumenppto");if(r){let c=0;for(let i=1,N=fin(r);i<=N;i++){const b=tx((r["B"+i]||{}).v),x=r["C"+i]||{};
+    if(/^proyecto/i.test(b))R.trabajo=tx(x.v);else if(/^cliente/i.test(b))R.cliente=tx(x.v);else if(/^lugar/i.test(b))R.lugar=tx(x.v);
+    else if(/^fecha/i.test(b)&&x.v instanceof Date)R.fecha=new Date(x.v.getTime()+432e5).toISOString().slice(0,10);
+    else if(/^consideraciones/i.test(b))c=1;else if(c&&b.length>3&&!/presupuesto válido hasta/i.test(b))R.nota.g.push([b.replace(/^[•-]\s*/,""),/paz sindical/i.test(b)&&R.nota.g.some(n=>/paz sindical/i.test(n[0]))?0:1])}}
+  return R}
+function pptElegir(f){const v=$("pptFile");if(v)v.remove();const i=Object.assign(document.createElement("input"),{type:"file",accept:".xlsx,.xls",hidden:true,id:"pptFile"});document.body.append(i);
+  i.onchange=async()=>{const a=i.files[0];i.remove();if(!a)return;try{await f(await pptLeer(a))}catch(e){console.error(e);toast(e.message||"No se pudo leer el Excel")}};i.click()}
+function pptCargaPl(){if(!esAdmin())return;pptElegir(async R=>{const ya=pptPl();
+  if(ya&&!await cboConfirmar(`El Excel trae ${pptN(R)} partidas. Reemplaza las ${pptN(ya)} de tu plantilla y sus precios. Los presupuestos ya hechos no cambian.`,{titulo:"Cambiar la plantilla",si:"Cambiar"}))return;
+  Object.values(R.esp).forEach(G=>G.forEach(g=>g.L.forEach(l=>{l[2]=0})));
+  visGuardar("tarifas",{id:"plantilla",esp:R.esp,nota:R.nota,gg:R.gg,ut:R.ut,ts:Date.now()});toast(`Plantilla lista: ${pptN(R)} partidas`);cboModPintar("presup")})}
+
+/* --- Datos del presupuesto: nuevo, editar, duplicar o traído de un Excel --- */
+function pptFicha(r,pre,base){
+  const P=pptPl(),x=Object.assign({fecha:hoyISO},pre||{},r||{}),q=x.pl||{},cli=[...new Set([...(ctl.crm||[]).map(c=>c.nombre),...(ctl.presup||[]).map(c=>c.cliente)].filter(Boolean))].slice(0,60);
+  const c=(id,n,v,at)=>`<label class="lbl-s">${n}<input id="ppt-${id}" autocomplete="off" maxlength="90" value="${escA(v||"")}" ${at||""}></label>`;
+  hojaCB(`<b>${r?"Datos del presupuesto":base?"Presupuesto con partidas":"Nuevo presupuesto"}</b>${base?`<small>${PPT_E.reduce((a,[k])=>a+pptLimpia(base.esp[k]||[]).reduce((b,g)=>b+g.L.length,0),0)} partidas con metrado</small>`:!r&&!P?`<small>Todavía no hay plantilla: empezarás sin partidas.</small>`:""}
+    ${c("trabajo","Proyecto *",x.trabajo)}${c("cliente","Cliente *",x.cliente,'list="pptCli"')}<datalist id="pptCli">${cli.map(n=>`<option value="${escA(n)}">`).join("")}</datalist>
+    ${c("lugar","Lugar",q.lugar||x.lugar)}${c("tel","Celular del cliente",x.tel,'inputmode="numeric"')}<div class="ppt-2 ppt-fe">${c("fecha","Fecha",x.fecha,'type="date"')}${c("validez","Válido hasta",x.validez,'type="date"')}</div>
+    ${r?`<label class="lbl-s">Estado<select id="ppt-estado">${["Borrador","Enviado","Aprobado","Rechazado"].map(e=>`<option${e===(x.estado||"Borrador")?" selected":""}>${e}</option>`).join("")}</select></label>`:""}
+    <div class="line"><button type="button" class="btnlink" data-cbx>Cancelar</button><button type="button" class="btn" id="pptOk">${r?"Guardar":base?"Crear":"Empezar"}</button></div>
+    ${!r&&!base?`<div class="ppt-otro"><button type="button" class="btnlink" id="pptXls">Traer de un Excel</button><button type="button" class="btnlink" id="pptSim">Poner solo el monto</button></div>`:""}`);
+  if($("pptXls"))$("pptXls").onclick=()=>pptElegir(R=>pptFicha(null,{trabajo:R.trabajo||x.trabajo,cliente:R.cliente||x.cliente,tel:x.tel,fecha:R.fecha||hoyISO,lugar:R.lugar},R));
+  if($("pptSim"))$("pptSim").onclick=()=>{cerrarCB();cboModAbrir("presup",null,pre||null,1)};
+  $("pptOk").onclick=()=>{const v=id=>$("ppt-"+id).value.trim(),d={trabajo:v("trabajo"),cliente:v("cliente"),tel:v("tel"),fecha:v("fecha")||hoyISO,validez:v("validez")};
+    if(!d.trabajo||!d.cliente){toast(d.trabajo?"Falta el cliente":"Falta el proyecto");$(d.trabajo?"ppt-cliente":"ppt-trabajo").focus();return}
+    const lugar=v("lugar"),es=r&&v("estado");cerrarCB();
+    if(r){pptCambio(p=>{Object.assign(p,d,{estado:es});p.pl.lugar=lugar});pptYa();pptPint();return}
+    const b=base||P||{},esp={};PPT_E.forEach(([k])=>{esp[k]=base?pptLimpia(visCopia(base.esp[k]||[])):[]});
+    const p=Object.assign({id:ctlId(),ts:Date.now(),por:quien||"",estado:"Borrador",nota:""},d,{pl:{lugar,gg:b.gg==null?7:b.gg,ut:b.ut==null?4:b.ut,igv:b.igv===0?0:1,esp,nota:visCopia(b.nota||{e:[],s:[],g:[]})}});
+    p.monto=pptTot(p).tot;visGuardar("presup",p);pptIr(p.id,base?"r":"e")}}
+// Entrada única: los presupuestos sin partidas siguen con su formulario de siempre
+window.pptAbrir=(r,pre)=>{if(r){if(!r.pl)return false;pptIr(r.id);return true}pptFicha(null,pre);return true};
+function pptIr(id,v){pptYa();if(seccion!=="m-presup")ir("m-presup");pptG={};pptId=id;pptV=v||"e";pptAb=new Set();pptQ="";pptSolo=false;pptPinta();scrollTo(0,0)}
+function pptAtras(){if(seccion!=="m-presup"||!pptId)return false;const o=$("ovPpto");if(o&&!o.hidden){cerrarCB();return true}pptYa();pptId="";pptG={};cboModPintar("presup");scrollTo(0,0);return true}
+
+/* --- Pantalla --- */
+// Cuánto sube o baja el precio de esta obra frente al de la plantilla. Solo se ve en la app: no sale en el PDF ni en el Excel
+const pptDif=l=>{const d=l[3]>0&&l[5]>0?l[3]-l[5]:0,p=Math.round(Math.abs(d)/l[5]*100);return Math.abs(d)<.005?"":` <em class="${d>0?"su":"ba"}">${d>0?"▲ sube":"▼ baja"} ${fmt(Math.abs(d))}${p?` (${p} %)`:""}</em>`};
+const pptNum=n=>n?String(Math.round(n*1e4)/1e4):"",pptDet=l=>`${esc(l[1])}${l[4]?` · +${l[4]} %${l[2]?` = ${visF(pptM(l))}`:""}`:""}${l[5]?` · guía ${fmt(l[5])}${pptDif(l)}`:""}`,pptFal=l=>l[2]>0&&!(l[3]>0),pptGn=g=>{const n=g.L.filter(l=>l[2]>0).length;return `${g.s?g.t+" · ":""}${n?`${n} de ${g.L.length}`:`${g.L.length} partida${g.L.length===1?"":"s"}`}`};
+const pptFila=(gi,l,i)=>`<div class="ppt-f${l[2]>0?" si":""}${pptFal(l)?" falta":""}" data-g="${gi}" data-i="${i}"><button type="button" class="ppt-n" data-ppt="part"><b>${esc(l[0])}</b><small data-det>${pptDet(l)}</small></button>
+  <label>Metrado<input inputmode="decimal" autocomplete="off" maxlength="9" data-c="2" value="${pptNum(l[2])}" placeholder="0" aria-label="Metrado de ${escA(l[0])}"></label><label>P.U. S/<input inputmode="decimal" autocomplete="off" maxlength="9" data-c="3" value="${pptNum(l[3])}" placeholder="0" aria-label="Precio de ${escA(l[0])}"></label><b class="ppt-p" data-par>${pptS(l)?fmt(pptS(l)):"—"}</b></div>`;
+function pptGrupos(p,k){const Q=pptTx(pptQ),h=pptLista(p,k).map((g,gi)=>{const L=g.L.map((l,i)=>[l,i]).filter(([l])=>(!pptSolo||l[2]>0)&&(!Q||pptTx(l[0]+" "+g.t+" "+(g.s||"")).includes(Q)));if(!L.length&&(Q||pptSolo))return "";const ab=Q||pptSolo||pptAb.has(k+gi),n=pptSG(g);
+    return `<section class="panel ppt-g" data-gr="${gi}"><button type="button" class="ppt-gh" data-ppt="grupo" data-g="${gi}" aria-expanded="${!!ab}"><span><b>${esc(g.s||g.t)}</b><small data-gn>${esc(pptGn(g))}</small></span><b data-gs>${n?fmt(n):""}</b></button>${ab?L.map(([l,i])=>pptFila(gi,l,i)).join("")+`<button type="button" class="btnlink ppt-mas" data-ppt="nueva" data-g="${gi}">+ Agregar partida</button>`:""}</section>`}).join("");
+  return h||`<section class="panel mdl-vacio"><p>${Q?"No hay partidas con ese nombre.":pptSolo?"Todavía no hay metrados.":"Sin partidas. Agrega un grupo para empezar."}</p></section>`}
+const pptNotas=(p,k,t)=>`<section class="panel ppt-no"><div class="ph"><h2>${t}</h2><span class="hint">Marca las que van</span></div>${(p.pl.nota[k]||[]).map((n,i)=>`<div class="ppt-nt"><label class="vis-ck"><input type="checkbox" data-nk="${k}" data-ni="${i}"${n[1]?" checked":""}><span>${esc(n[0])}</span></label><button type="button" class="btnlink" data-ppt="nota" data-k="${k}" data-i="${i}">Editar</button></div>`).join("")}<button type="button" class="btnlink ppt-mas" data-ppt="nota" data-k="${k}">+ Agregar nota</button></section>`;
+const pptTotH=p=>{const T=pptTot(p),f=(n,v,c)=>`<div${c?` class="${c}"`:""}><span>${n}</span><b>${fmt(v)}</b></div>`;return PPT_E.map(([k,n])=>f(n,T[k])).join("")+f("Costo directo",T.cd,"ppt-ln")+f(`Gastos generales ${p.pl.gg} %`,T.gg)+f(`Utilidad ${p.pl.ut} %`,T.ut)+f("Subtotal",T.sub,"ppt-ln")+(p.pl.igv?f("IGV 18 %",T.igv):"")+f("Total",T.tot,"t")};
+function pptRes(p){const q=p.pl,d=PPT_E.some(([k])=>pptHay(q.esp[k]))?"":" disabled",fal=PPT_E.flatMap(([k])=>(q.esp[k]||[]).flatMap(g=>g.L.filter(pptFal))),ant=fal.filter(l=>l[5]>0).length;
+  return `<section class="panel"><div class="vis-op2"><label class="vis-c">G. grales. %<input inputmode="decimal" maxlength="5" autocomplete="off" data-pc="gg" value="${q.gg}"></label><label class="vis-c">Utilidad %<input inputmode="decimal" maxlength="5" autocomplete="off" data-pc="ut" value="${q.ut}"></label><label class="vis-ck"><input type="checkbox" data-pigv${q.igv?" checked":""}><span>Sumar IGV (18 %)</span></label></div><div class="ppt-t" data-ptot>${pptTotH(p)}</div>
+    ${fal.length?`<p class="vis-falta">${fal.length===1?"1 partida tiene":`${fal.length} partidas tienen`} metrado pero no precio: no está${fal.length===1?"":"n"} sumada${fal.length===1?"":"s"}.</p>${ant?`<button type="button" class="btn2 ppt-ant" data-ppt="antes">Poner el precio guía${ant>1?` en ${ant}`:""}</button>`:""}`:""}</section>
+  <section class="panel ppt-sal"><button type="button" class="btn" data-ppt="pdf"${d}>Enviar PDF</button><button type="button" class="btn2" data-ppt="bpdf"${d}>Descargar PDF</button><button type="button" class="btn2" data-ppt="xls"${d}>Descargar Excel</button><button type="button" class="btn2" data-ppt="dup">Duplicar</button>${d?`<p class="hint">Pon el metrado de al menos una partida.</p>`:""}</section>${pptNotas(p,"g","Consideraciones")}`}
+function pptPinta(){const el=$("mdl-presup"),p=pptDe(pptId);if(!el)return;if(!p||!p.pl){pptId="";cboModPintar("presup");return}
+  const T=pptTot(p),k=pptV;
+  el.innerHTML=`<div class="ppt"><div class="ppt-cab"><button type="button" class="btnlink" data-ppt="volver">‹ Presupuestos</button><div><h2>${esc(p.trabajo)}</h2><p>${esc([p.cliente,p.pl.lugar,pptFe(p.fecha)].filter(Boolean).join(" · "))}</p></div><span class="ctl-ch ${{Aprobado:"ok",Enviado:"av",Rechazado:"al"}[p.estado]||""}">${esc(p.estado||"Borrador")}</span><button type="button" class="btn2" data-ppt="datos">Datos</button></div>
+   <div class="seg ppt-seg">${[...PPT_E.map(e=>[e[0],e[1]]),["r","Resumen"]].map(([v,n])=>`<button type="button" data-ppt="vista" data-v="${v}" aria-pressed="${k===v}">${n}<small data-sv="${v}">${v==="r"?fmt(T.tot):T[v]?fmt(T[v]):"—"}</small></button>`).join("")}</div>
+   ${k==="r"?pptRes(p):`<div class="ppt-fil"><input type="search" id="pptQ" maxlength="40" autocomplete="off" placeholder="Buscar partida…" value="${escA(pptQ)}"><button type="button" class="btn2" data-ppt="solo" aria-pressed="${pptSolo}">Con metrado</button></div><div id="pptGs">${pptGrupos(p,k)}</div><button type="button" class="btnlink ppt-mas" data-ppt="grupon">+ Agregar grupo</button>${pptNotas(p,k,k==="e"?"Notas de eléctricas":"Notas de sanitarias")}`}</div>`}
+function pptPint(){const y=scrollY;pptPinta();scrollTo(0,y)}
+function pptVivo(){const p=pptDe(pptId),el=$("mdl-presup"),T=pptTot(p);el.querySelectorAll("[data-sv]").forEach(s=>{const v=s.dataset.sv;s.textContent=v==="r"?fmt(T.tot):T[v]?fmt(T[v]):"—"});const t=el.querySelector("[data-ptot]");if(t)t.innerHTML=pptTotH(p)}
+const pptCk=()=>esAdmin()&&pptPl()?`<label class="vis-ck"><input type="checkbox" id="ppG"><span>Guardar también en mi plantilla</span></label>`:"";
+// Partida: nombre, unidad, precio y porcentaje extra. Con la casilla, también queda para los próximos presupuestos
+function pptPart(gi,i){const k=pptV,g=pptLista(pptDe(pptId),k)[gi],nu=i===undefined,l=nu?["","pto",0,0,0]:g.L[i];
+  hojaCB(`<b>${nu?"Nueva partida":"Partida"}</b><small>${esc(g.s||g.t)}</small><label class="lbl-s">Descripción<textarea id="ppD" rows="2" maxlength="140">${esc(l[0])}</textarea></label>
+   <div class="ppt-2"><label class="lbl-s">Unidad<select id="ppU">${[...new Set([...PPT_U,l[1]])].map(u=>`<option${u===l[1]?" selected":""}>${esc(u)}</option>`).join("")}</select></label><label class="lbl-s">Metrado<input id="ppM" inputmode="decimal" maxlength="9" autocomplete="off" value="${pptNum(l[2])}"></label><label class="lbl-s">P.U. (S/)<input id="ppP" inputmode="decimal" maxlength="9" autocomplete="off" value="${pptNum(l[3])}"></label><label class="lbl-s">Extra (%)<input id="ppX" inputmode="decimal" maxlength="2" autocomplete="off" value="${l[4]||""}" placeholder="0"></label></div>
+   ${pptCk()}<div class="line"><button type="button" class="btnlink" data-cbx>Cancelar</button><button type="button" class="btn" id="ppOk">${nu?"Agregar":"Guardar"}</button></div>`);
+  $("ppOk").onclick=()=>{const n=$("ppD").value.replace(/\s+/g," ").trim();if(!n){toast("Escribe la descripción");return}const x=[n,$("ppU").value,visN($("ppM").value),visN($("ppP").value),Math.min(99,visN($("ppX").value)),l[5]||0],pl=$("ppG")&&$("ppG").checked;
+    if(!x[2]&&!pl&&!l[2]){toast(pptCk()?"Pon el metrado, o guárdala en tu plantilla":"Pon el metrado");return}
+    if(pl){const P=visCopia(pptPl());P.esp[k]=P.esp[k]||[];let d=P.esp[k].find(y=>pptGk(y)===pptGk(g));if(!d){d={t:g.t,s:g.s||"",L:[]};P.esp[k].push(d)}
+      // La lista en pantalla sigue el orden de la plantilla: la partida está en el mismo lugar
+      const ix=nu?-1:d.L[i]&&pptTx(d.L[i][0])===pptTx(l[0])?i:d.L.findIndex(y=>pptTx(y[0])===pptTx(l[0])),z=[x[0],x[1],0,x[3]||l[5]||0,x[4]];
+      if(ix>=0)d.L[ix]=z;else d.L.push(z);P.ts=Date.now();visGuardar("tarifas",P)}
+    cerrarCB();if(nu)g.L.push(x);else g.L[i]=x;pptAb.add(k+gi);pptGuardaG(k);pptPint()}}
+function pptNota(k,i){const N=pptDe(pptId).pl.nota[k]||[],nu=i===undefined,an=nu?"":N[i][0];
+  hojaCB(`<b>${nu?"Nueva nota":"Editar nota"}</b><label class="lbl-s">Texto<textarea id="ppNt" rows="4" maxlength="300">${esc(an)}</textarea></label>${pptCk()}<div class="line"><button type="button" class="btnlink" data-cbx>Cancelar</button><button type="button" class="btn" id="ppOk">Guardar</button></div>`);
+  $("ppOk").onclick=()=>{const t=$("ppNt").value.replace(/\s+/g," ").trim();if(!t){toast("Escribe la nota");return}
+    if($("ppG")&&$("ppG").checked){const P=visCopia(pptPl()),L=P.nota[k]=P.nota[k]||[],j=L.findIndex(n=>an&&n[0]===an);if(j>=0)L[j][0]=t;else L.push([t,1]);P.ts=Date.now();visGuardar("tarifas",P)}
+    cerrarCB();pptCambio(q=>{const L=q.pl.nota[k]=q.pl.nota[k]||[];if(nu)L.push([t,1]);else L[i]=[t,1]});pptPint()}}
+/* --- Excel con fórmulas y PDF, con el formato de la plantilla. Solo sale lo que tiene metrado --- */
+const pptArch=(p,e)=>`PPTO ${p.trabajo} - ${p.cliente}`.replace(/[\\/:*?"<>|]+/g," ").replace(/\s+/g," ").trim().slice(0,90)+"."+e;
+const pptLogo=async()=>{const r=await fetch("logo-verde.png");if(!r.ok)throw new Error("No se pudo cargar el logo");const b=await r.blob();return new Promise((ok,mal)=>{const f=new FileReader();f.onload=()=>ok(f.result);f.onerror=mal;f.readAsDataURL(b)})};
+const pptVan=(p,k)=>(p.pl.nota[k]||[]).filter(n=>n[1]).map(n=>n[0]).concat(k==="g"&&p.validez?[`Presupuesto válido hasta el ${pptFe(p.validez)}.`]:[]),pptEs=p=>PPT_E.filter(([k])=>pptHay(p.pl.esp[k]));
+async function pptExcel(p){
+  await cargarJS("https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js");
+  const wb=new ExcelJS.Workbook(),V="FF0D5C46",C="FFD1F1D9",bor={style:"thin",color:{argb:"FF9DB5AC"}},B={top:bor,left:bor,bottom:bor,right:bor},S="#,##0.00",q=p.pl,E=pptEs(p),T=pptTot(p),D={},BL={bold:true,color:{argb:"FFFFFFFF"}};
+  const logo=wb.addImage({base64:await pptLogo(),extension:"png"}),alto=(t,n)=>15*Math.max(1,Math.ceil(String(t).length/n))+3;
+  const pon=(w,d,v,o)=>{const c=w.getCell(d);o=o||{};c.value=v;c.font=Object.assign({name:"Calibri",size:11},o.f);c.alignment=Object.assign({vertical:"middle",wrapText:true},o.a);if(o.b)c.border=B;if(o.l)c.fill={type:"pattern",pattern:"solid",fgColor:{argb:o.l}};if(o.n)c.numFmt=o.n};
+  // Una hoja de ancho al imprimir: las columnas ya no se cortan
+  const pag=(w,t)=>{Object.assign(w.pageSetup,{paperSize:9,orientation:"portrait",fitToPage:true,fitToWidth:1,fitToHeight:0,horizontalCentered:true,margins:{left:.4,right:.4,top:.5,bottom:.5,header:.2,footer:.2}});if(t)w.pageSetup.printTitlesRow=t;w.headerFooter.oddFooter="&R&8Página &P de &N";w.views=[{showGridLines:false}]};
+  const R=wb.addWorksheet("RESUMEN PPTO");
+  E.forEach(([k,,nom,hj])=>{const w=wb.addWorksheet(hj),x=T[k],sub=x*(1+(q.gg+q.ut)/100);w.columns=[{width:62},{width:10},{width:12},{width:14},{width:17}];pag(w,"5:5");
+    pon(w,"A1","PRESUPUESTO MANO DE OBRA",{f:{bold:true,size:14,color:{argb:V}}});pon(w,"A2","CONTRATISTA: CASA BONITA OREGON S.A.C.");pon(w,"A3","PARTIDA: "+nom,{f:{bold:true}});[22,20,20,14,22].forEach((h,i)=>{w.getRow(i+1).height=h});w.addImage(logo,{tl:{col:4.3,row:.15},ext:{width:78,height:62}});
+    ["DESCRIPCION DE LA PARTIDA","UNIDAD","METRADO","P.U. S/.","PARCIAL S/."].forEach((t,i)=>pon(w,"ABCDE"[i]+5,t,{b:1,l:V,f:BL,a:{horizontal:i?"center":"left"}}));
+    let r=6;const cab=(t,l)=>{w.mergeCells(`A${r}:E${r}`);pon(w,"A"+r,t,{b:1,l,f:{bold:true}});r++};
+    q.esp[k].forEach(g=>{cab(g.t,C);if(g.s)cab(g.s,"FFEDEFEE");
+      g.L.forEach(l=>{pon(w,"A"+r,l[0],{b:1});w.getRow(r).height=alto(l[0],62);pon(w,"B"+r,l[1],{b:1,a:{horizontal:"center"}});pon(w,"C"+r,l[4]?{formula:`${l[2]}*${Math.round(100+l[4])/100}`,result:pptM(l)}:l[2],{b:1,n:S});pon(w,"D"+r,l[3],{b:1,n:S});pon(w,"E"+r,{formula:`C${r}*D${r}`,result:pptS(l)},{b:1,n:S});r++})});
+    const u=r-1,c0=++r,N={f:{bold:true}},tot=(t,f,v,o)=>{w.mergeCells(`A${r}:D${r}`);pon(w,"A"+r,t,Object.assign({b:1,a:{horizontal:"right"}},o));pon(w,"E"+r,{formula:f,result:v},Object.assign({b:1,n:S},o));r++};D[k]=[hj,c0];
+    tot("COSTO DIRECTO",`SUM(E6:E${u})`,x,N);tot(`Gastos Generales ${q.gg}%`,`E${c0}*${q.gg}%`,x*q.gg/100);tot(`Utilidades ${q.ut}%`,`E${c0}*${q.ut}%`,x*q.ut/100);tot("SUB TOTAL",`SUM(E${c0}:E${c0+2})`,sub,N);if(q.igv)tot("IGV 18%",`E${c0+3}*18%`,sub*.18);tot("TOTAL",q.igv?`E${c0+3}+E${c0+4}`:`E${c0+3}`,sub*(q.igv?1.18:1),{f:{bold:true},l:C});
+    const n=pptVan(p,k);if(n.length){r++;pon(w,"A"+r,"NOTA",N);r++;n.forEach(t=>{w.mergeCells(`A${r}:E${r}`);pon(w,"A"+r,"• "+t);w.getRow(r).height=alto(t,105);r++})}});
+  R.columns=[{width:1.5},{width:13},{width:58},{width:10},{width:11},{width:16},{width:18}];pag(R);
+  [14,24,24,14,18,18,18,18,12,22].forEach((h,i)=>{R.getRow(i+1).height=h});R.addImage(logo,{tl:{col:1.1,row:.2},ext:{width:92,height:73}});R.mergeCells("C2:G3");pon(R,"C2","RESUMEN DE PRESUPUESTO",{f:{bold:true,size:16,color:{argb:V}},a:{horizontal:"center"}});
+  const [yy,mm,dd]=String(p.fecha||hoyISO).split("-").map(Number);[["PROYECTO:",p.trabajo],["CLIENTE:",p.cliente],["LUGAR:",q.lugar||""],["FECHA:",new Date(Date.UTC(yy,mm-1,dd))]].forEach(([a,b],i)=>{pon(R,"B"+(5+i),a,{f:{bold:true}});pon(R,"C"+(5+i),b,{a:{horizontal:"left",wrapText:false},n:i===3?"dd/mm/yyyy":""})});
+  ["ITEM","DESCRIPCIÓN","UNIDAD","METRADO","P.U","S/. PARCIAL"].forEach((t,i)=>pon(R,"BCDEFG"[i]+10,t,{b:1,l:V,f:BL,a:{horizontal:"center"}}));
+  let r=11;E.forEach(([k,,nom],i)=>{R.getRow(r).height=20;pon(R,"B"+r,i+1,{b:1,n:"0.0",a:{horizontal:"center"}});pon(R,"C"+r,nom,{b:1});pon(R,"D"+r,"glb",{b:1,a:{horizontal:"center"}});pon(R,"E"+r,1,{b:1,n:S});pon(R,"F"+r,{formula:`'${D[k][0]}'!E${D[k][1]}`,result:T[k]},{b:1,n:S});pon(R,"G"+r,{formula:`ROUND(E${r}*F${r},2)`,result:r2(T[k])},{b:1,n:S});r++});
+  const a=++r,f=(t,x,v,o)=>{R.mergeCells(`D${r}:F${r}`);R.getRow(r).height=19;pon(R,"D"+r,t,Object.assign({b:1,f:{bold:true}},o));pon(R,"G"+r,{formula:x,result:v},Object.assign({b:1,n:S,f:{bold:true}},o));r++};
+  f("COSTO DIRECTO",`SUM(G11:G${a-2})`,T.cd);f("GASTOS GENERALES Y UTILIDAD",E.map(([k])=>`'${D[k][0]}'!E${D[k][1]+1}+'${D[k][0]}'!E${D[k][1]+2}`).join("+"),T.gg+T.ut);f("SUB TOTAL",`SUM(G${a}:G${a+1})`,T.sub);if(q.igv)f("IGV 18%",`G${a+2}*18%`,T.igv);f("TOTAL",q.igv?`G${a+2}+G${a+3}`:`G${a+2}`,T.sub+T.igv,{l:C,f:{bold:true,size:13}});
+  const n=pptVan(p,"g");if(n.length){r+=2;pon(R,"B"+r,"Consideraciones del Presupuesto:",{f:{bold:true},a:{wrapText:false}});r++;n.forEach(t=>{R.mergeCells(`B${r}:G${r}`);pon(R,"B"+r,"• "+t);R.getRow(r).height=alto(t,115);r++})}
+  return new File([await wb.xlsx.writeBuffer()],pptArch(p,"xlsx"),{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"})}
+async function pptPDF(p){
+  await cargarJS("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js");await cargarJS("https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js");
+  const d=new window.jspdf.jsPDF({unit:"mm",format:"a4"}),V=[13,92,70],C=[209,241,217],BL=[255,255,255],q=p.pl,T=pptTot(p),E=pptEs(p),logo=await pptLogo(),N=n=>n.toLocaleString("es-PE",{minimumFractionDigits:2,maximumFractionDigits:2});
+  // La letra del PDF no tiene comillas tipográficas ni rayas largas
+  const t=s=>String(s==null?"":s).replace(/[″”“]/g,'"').replace(/[′’‘]/g,"'").replace(/[–—]/g,"-");
+  const base={margin:{left:14,right:14,top:14,bottom:16},theme:"grid",styles:{fontSize:8.5,cellPadding:1.5,textColor:25,lineColor:[170,190,182],lineWidth:.1,overflow:"linebreak",valign:"middle"},headStyles:{fillColor:V,textColor:255,halign:"center"},rowPageBreak:"avoid"},der=w=>({halign:"right",cellWidth:w});
+  const notas=(tit,L,y)=>{if(!L.length)return;d.setFont("helvetica","normal");d.setFontSize(9);const M=L.map(x=>d.splitTextToSize(t("• "+x),182));if(y+10>278){d.addPage();y=18}d.setFont("helvetica","bold");d.setTextColor(25);d.text(tit,14,y);y+=5;d.setFont("helvetica","normal");M.forEach(x=>{const h=x.length*4+1;if(y+h>282){d.addPage();y=18}d.text(x,14,y);y+=h})};
+  const suma=(F,y,an)=>{d.autoTable(Object.assign({},base,{startY:y,margin:{left:196-an,right:14,top:14,bottom:16},pageBreak:"avoid",columnStyles:{1:{cellWidth:32}},body:F.map(([a,b,f])=>[a,b].map((x,i)=>({content:x,styles:{halign:i?"right":"left",fontStyle:f?"bold":"normal",fillColor:f===2?C:BL}})))}));return d.lastAutoTable.finalY};
+  d.addImage(logo,"PNG",14,10,30,23.9);d.setFont("helvetica","bold");d.setFontSize(16);d.setTextColor(...V);d.text("RESUMEN DE PRESUPUESTO",196,20,{align:"right"});d.setFontSize(9);d.setTextColor(90);d.setFont("helvetica","normal");d.text("Casa Bonita Oregon S.A.C. · RUC 20614484153",196,26,{align:"right"});
+  d.autoTable({startY:39,theme:"plain",margin:{left:14,right:14},styles:{fontSize:10,cellPadding:1,textColor:25},columnStyles:{0:{fontStyle:"bold",cellWidth:26}},body:[["PROYECTO:",t(p.trabajo)],["CLIENTE:",t(p.cliente)],["LUGAR:",t(q.lugar)],["FECHA:",pptFe(p.fecha)]].filter(x=>x[1])});
+  d.autoTable(Object.assign({},base,{startY:d.lastAutoTable.finalY+5,styles:Object.assign({},base.styles,{fontSize:9.5,cellPadding:2}),head:[["ITEM","DESCRIPCIÓN","UNIDAD","METRADO","S/. PARCIAL"]],columnStyles:{0:{halign:"center",cellWidth:16},2:{halign:"center",cellWidth:22},3:{halign:"center",cellWidth:26},4:der(32)},body:E.map(([k,,n],i)=>[(i+1)+".0",n,"glb","1.00",N(r2(T[k]))])}));
+  let y=suma([["COSTO DIRECTO",N(T.cd),1],["GASTOS GENERALES Y UTILIDAD",N(T.gg+T.ut)],["SUB TOTAL",N(T.sub),1],...(q.igv?[["IGV 18%",N(T.igv)]]:[]),["TOTAL S/",N(T.tot),2]],d.lastAutoTable.finalY+4,100);notas("Consideraciones del presupuesto",pptVan(p,"g"),y+12);
+  E.forEach(([k,,nom])=>{d.addPage();d.addImage(logo,"PNG",174,9,22,17.5);d.setFont("helvetica","bold");d.setFontSize(13);d.setTextColor(...V);d.text("PRESUPUESTO MANO DE OBRA",14,15);d.setFontSize(9.5);d.setTextColor(25);d.text("PARTIDA: "+nom,14,21);d.setFont("helvetica","normal");d.text(d.splitTextToSize(t(p.trabajo),150)[0]||"",14,26);
+    const B=[],cab=(x,c)=>B.push([{content:t(x),colSpan:5,styles:{fontStyle:"bold",fillColor:c}}]);q.esp[k].forEach(g=>{cab(g.t,C);if(g.s)cab(g.s,[237,239,238]);g.L.forEach(l=>B.push([t(l[0]),t(l[1]),N(pptM(l)),N(l[3]),N(pptS(l))]))});
+    // Hoja por hoja: un título de grupo nunca queda solo al pie de la página
+    const tabla=(doc,F,y0,x)=>doc.autoTable(Object.assign({},base,{startY:y0,head:[["DESCRIPCION DE LA PARTIDA","UNIDAD","METRADO","P.U. S/.","PARCIAL S/."]],body:F,columnStyles:{1:{halign:"center",cellWidth:18},2:der(22),3:der(20),4:der(28)}},x));
+    for(let i=0,y0=30;i<B.length;y0=14){const F=B.slice(i,i+70),pr=new window.jspdf.jsPDF({unit:"mm",format:"a4"});let c=0;tabla(pr,visCopia(F),y0,{didDrawCell:h=>{if(h.section==="body"&&h.column.index===0&&pr.getCurrentPageInfo().pageNumber===1)c=Math.max(c,h.row.index+1)}});
+      c=c||1;if(i+c<B.length)while(c>1&&F[c-1].length===1)c--;tabla(d,F.slice(0,c),y0);i+=c;if(i<B.length)d.addPage()}
+    const x=T[k],s=x*(1+(q.gg+q.ut)/100);y=suma([["COSTO DIRECTO",N(x),1],[`Gastos Generales ${q.gg}%`,N(x*q.gg/100)],[`Utilidades ${q.ut}%`,N(x*q.ut/100)],["SUB TOTAL",N(s),1],...(q.igv?[["IGV 18%",N(s*.18)]]:[]),["TOTAL S/",N(s*(q.igv?1.18:1)),2]],d.lastAutoTable.finalY+3,90);notas("Nota",pptVan(p,k),y+9)});
+  const n=d.getNumberOfPages();for(let i=1;i<=n;i++){d.setPage(i);d.setFont("helvetica","normal");d.setFontSize(7.5);d.setTextColor(120);d.text(t(p.trabajo).slice(0,90),14,290);d.text(`Página ${i} de ${n}`,196,290,{align:"right"})}
+  return new File([d.output("blob")],pptArch(p,"pdf"),{type:"application/pdf"})}
+let pptListo=null;
+async function pptSale(b,que){
+  if(!puedeDescargar()){toast("No tienes permiso para descargar reportes");return}
+  pptYa();const p=visCopia(pptDe(pptId)),fa=PPT_E.reduce((a,[k])=>a+(p.pl.esp[k]||[]).reduce((c,g)=>c+g.L.filter(pptFal).length,0),0);
+  if(fa&&!await cboConfirmar(`${fa===1?"Hay 1 partida":`Hay ${fa} partidas`} sin precio: saldrá${fa===1?"":"n"} en S/ 0.00. ¿Seguir así?`,{titulo:"Faltan precios",si:"Seguir así",no:"Poner precios"}))return;
+  const h=b.textContent,tipo=que==="xls"?"x":"p",cl=p.id+p.ts+tipo;b.disabled=true;b.textContent="Armando…";
+  try{const f=pptListo&&pptListo.cl===cl?pptListo.f:await(tipo==="x"?pptExcel(p):pptPDF(p));pptListo={cl,f};
+    if(que==="pdf"&&navigator.canShare&&navigator.canShare({files:[f]})){
+      try{await navigator.share({files:[f],title:f.name})}catch(e){if(e.name==="NotAllowedError")toast("El PDF está listo. Toca otra vez para enviarlo.");else if(e.name!=="AbortError")throw e;return}
+      if(pptId===p.id&&(p.estado||"Borrador")==="Borrador"){pptCambio(x=>{x.estado="Enviado"});pptYa();setTimeout(pptPint,0)}return}
+    const u=URL.createObjectURL(f),a=Object.assign(document.createElement("a"),{href:u,download:f.name});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),20000);toast("Se descargó "+f.name)}
+  catch(e){console.error(e);toast(e.message||"No se pudo crear el archivo")}finally{b.disabled=false;b.textContent=h}}
+(function(){
+  const el=$("mdl-presup"),D=window.CBO_MOD_DEF;if(!el||!D)return;
+  const A={volver:()=>pptAtras(),datos:()=>{pptYa();pptFicha(pptDe(pptId))},vista:b=>{pptYa();pptV=b.dataset.v;pptQ="";pptPinta();scrollTo(0,0)},
+    grupo:b=>{const c=pptV+b.dataset.g;if(pptAb.has(c))pptAb.delete(c);else pptAb.add(c);pptPint()},solo:()=>{pptSolo=!pptSolo;pptPint()},
+    part:b=>{const f=b.closest(".ppt-f");pptPart(+f.dataset.g,+f.dataset.i)},nueva:b=>pptPart(+b.dataset.g),nota:b=>pptNota(b.dataset.k,b.dataset.i===undefined?undefined:+b.dataset.i),
+    grupon:()=>{hojaCB(`<b>Nuevo grupo</b><label class="lbl-s">Nombre<input id="ppGn" maxlength="70" autocomplete="off" placeholder="Ej.: SISTEMA CONTRA INCENDIO"></label><div class="line"><button type="button" class="btnlink" data-cbx>Cancelar</button><button type="button" class="btn" id="ppOk">Agregar</button></div>`);
+      $("ppOk").onclick=()=>{const t=$("ppGn").value.trim().toUpperCase();if(!t){toast("Escribe el nombre");return}cerrarCB();const G=pptLista(pptDe(pptId),pptV);let i=G.findIndex(g=>pptGk(g)===pptGk({t}));if(i<0)i=G.push({t,s:"",L:[]})-1;pptQ="";pptSolo=false;pptAb.add(pptV+i);pptPint();pptPart(i)}},
+    dup:()=>{pptYa();const p=pptDe(pptId);pptFicha(null,{trabajo:p.trabajo+" (copia)",cliente:p.cliente,tel:p.tel,lugar:p.pl.lugar},p.pl)},pdf:b=>pptSale(b,"pdf"),bpdf:b=>pptSale(b,"bpdf"),xls:b=>pptSale(b,"xls"),plant:()=>pptCargaPl(),antes:()=>{pptCambio(p=>PPT_E.forEach(([k])=>(p.pl.esp[k]||[]).forEach(g=>g.L.forEach(l=>{if(pptFal(l)&&l[5]>0)l[3]=l[5]}))));pptG={};pptPint()}};
+  el.addEventListener("click",e=>{const b=e.target.closest("[data-ppt]");if(b)A[b.dataset.ppt](b)});
+  el.addEventListener("input",e=>{const i=e.target,d=i.dataset;if(!pptId)return;
+    if(i.id==="pptQ"){pptQ=i.value;$("pptGs").innerHTML=pptGrupos(pptDe(pptId),pptV);return}
+    if(d.pc){pptCambio(p=>{p.pl[d.pc]=Math.min(100,visN(i.value))});pptVivo();return}
+    if(d.c){const f=i.closest(".ppt-f"),g=pptLista(pptDe(pptId),pptV)[+f.dataset.g],l=g.L[+f.dataset.i],s=f.closest("[data-gr]"),n=x=>x?fmt(x):"";l[+d.c]=visN(i.value);pptGuardaG(pptV);
+      f.classList.toggle("si",l[2]>0);f.classList.toggle("falta",pptFal(l));f.querySelector("[data-par]").textContent=n(pptS(l))||"—";f.querySelector("[data-det]").innerHTML=pptDet(l);s.querySelector("[data-gs]").textContent=n(pptSG(g));s.querySelector("[data-gn]").textContent=pptGn(g);pptVivo()}});
+  el.addEventListener("change",e=>{const i=e.target,d=i.dataset;if(d.nk)pptCambio(p=>{p.pl.nota[d.nk][+d.ni][1]=i.checked?1:0});else if(d.pigv!==undefined){pptCambio(p=>{p.pl.igv=i.checked?1:0});pptVivo()}});
+  // Con datos nuevos de Google no se repinta mientras se escribe
+  window.pptVista=()=>{if(!pptId)return false;const a=document.activeElement,o=$("ovPpto");if(visMudo||pptBor||(o&&!o.hidden)||(a&&el.contains(a)&&/^(INPUT|TEXTAREA)$/.test(a.tagName)))return true;pptG={};pptPint();return true};
+  const I=ir;ir=function(s){pptYa();pptId="";pptG={};return I.apply(this,arguments)};
+  addEventListener("pagehide",pptYa);document.addEventListener("visibilitychange",()=>{if(document.hidden)pptYa()});
+  const a1=D.presup.acc;D.presup.acc=r=>r.pl?[["abrirp","Ver partidas"],...a1(r)]:a1(r);
+  document.addEventListener("click",e=>{const b=e.target.closest('[data-macc="abrirp"]');if(b)pptIr(b.closest("[data-mid]").dataset.mid,"r")});
+  D.presup.extra=()=>{const P=pptPl();return !esAdmin()?"":P?`<div class="ppt-pl"><span>Tu plantilla: <b>${pptN(P)} partidas</b></span><button type="button" class="btnlink" data-ppt="plant">Cambiar con un Excel</button></div>`:`<section class="panel ppt-pl0"><span><b>Carga tu plantilla de presupuesto</b><small>Elige tu Excel con las hojas II.EE y II.SS. La app toma los ítems, unidades y notas. El metrado y el precio los pones en cada obra.</small></span><button type="button" class="btn" data-ppt="plant">Elegir Excel</button></section>`};
+  document.head.insertAdjacentHTML("beforeend",`<style id="pptCss">
+  .ppt{display:grid;gap:12px;grid-template-columns:minmax(0,1fr);max-width:1080px}.ppt-cab{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px 12px;align-items:center}.ppt-cab>.btnlink{grid-column:1/-1;justify-self:start}.ppt-cab h2{margin:0;font:800 1.3rem/1.2 var(--display);overflow-wrap:anywhere}.ppt-cab p{margin:3px 0 0;color:var(--muted);font-size:.88rem;overflow-wrap:anywhere}
+  .ppt-seg{grid-template-columns:repeat(3,minmax(0,1fr))}.ppt-seg button{display:grid;gap:2px;min-width:0}.ppt-seg small{font-weight:600;font-size:.76rem;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .ppt-fil{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}.ppt-fil input{width:100%;box-sizing:border-box}.ppt-fil [aria-pressed="true"]{background:var(--brand-2);color:var(--brand-deep,#111);border-color:transparent}
+  #pptGs{display:grid;gap:8px;grid-template-columns:minmax(0,1fr)}.ppt-g{padding:0 14px}.ppt-gh{width:100%;display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:56px;padding:8px 0;border:0;background:none;color:inherit;text-align:left;font:inherit}.ppt-gh span b,.ppt-gh small{display:block;overflow-wrap:anywhere}.ppt-gh span b{font-size:.92rem}.ppt-gh small{color:var(--muted);font-size:.78rem}.ppt-gh>b{white-space:nowrap;font-variant-numeric:tabular-nums}
+  .ppt-f{display:grid;grid-template-columns:minmax(0,1fr) 110px 110px 120px;gap:12px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}.ppt-n{border:0;background:none;color:inherit;font:inherit;text-align:left;padding:4px 0;min-height:44px}.ppt-n b,.ppt-n small{display:block;overflow-wrap:anywhere}.ppt-n b{font-weight:500}.ppt-f.si .ppt-n b{font-weight:700}.ppt-n small,.ppt-f label{color:var(--muted);font-size:.76rem}.ppt-f label{display:grid;gap:3px}.ppt-f input{width:100%;box-sizing:border-box;text-align:right}.ppt-p{text-align:right;font-variant-numeric:tabular-nums;color:var(--muted);font-weight:500}.ppt-f.si .ppt-p{color:var(--ink);font-weight:700}
+  .ppt-f.falta [data-c="3"]{border-color:var(--warn)}.ppt-n em{font-style:normal;font-weight:700;white-space:nowrap}.ppt-n .su{color:var(--in)}.ppt-n .ba{color:var(--out)}.ppt-ant{margin-top:8px}.ppt-mas{justify-self:start;min-height:44px}.ppt-nt{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;border-top:1px solid var(--line)}.ppt-nt .vis-ck span{padding:8px 0;font-size:.9rem;overflow-wrap:anywhere}
+  .ppt-t>div{display:flex;justify-content:space-between;gap:12px;padding:5px 0;font-variant-numeric:tabular-nums}.ppt-t .ppt-ln{border-top:1px solid var(--line);font-weight:700}.ppt-t .t{font:800 1.4rem var(--display);border-top:1px solid var(--line);margin-top:5px;padding-top:10px}
+  .ppt-sal{display:flex;flex-wrap:wrap;gap:8px}.ppt-sal p{margin:0;width:100%}#ovPpto:has(#ppOk,#pptOk) .line{gap:10px}#ovPpto #ppD{min-height:76px;height:76px;font-size:1rem}#ovPpto #ppNt{min-height:130px;height:130px;font-size:1rem}.ppt-2{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:end}.ppt-otro{display:flex;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding-top:8px}#ovPpto textarea{color:var(--ink);font-weight:500;width:100%;box-sizing:border-box}
+  .ppt-pl{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 12px;font-size:.88rem;color:var(--muted)}.ppt-pl b{color:var(--ink)}.ppt-pl0{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-bottom:12px}.ppt-pl0 b,.ppt-pl0 small{display:block}.ppt-pl0 small{color:var(--muted);margin-top:3px}.ppt-pl0 .btn{flex:none}
+  @media (max-width:640px){.ppt-cab>.btnlink{grid-column:1}.ppt-cab>div{grid-column:1/-1;grid-row:2}.ppt-fe{grid-template-columns:minmax(0,1fr)}.ppt-f{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.15fr);gap:4px 8px;padding:10px 0}.ppt-n{grid-column:1/-1;min-height:0}.ppt-p{align-self:end;padding-bottom:12px;font-size:.9rem}.ppt-sal>*{flex:1 1 44%}.ppt-sal>.btn{flex-basis:100%}.ppt-pl0{display:grid}}
+  </style>`);
 })();
 </script>
 </body>
