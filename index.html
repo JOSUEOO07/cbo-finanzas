@@ -3787,7 +3787,7 @@ async function sincPerfil(forzar){
   catch(e){}finally{perfilOcupado=false}
 }
 function pintarQuien(){
-  const ub=$("usuarioBtn"); if(ub){const n=nomCorto(quien);const av=avHTML(avDe(quien));ub.innerHTML=n?`<i aria-hidden="true">${av||esc(n.charAt(0))}</i><span>${esc(n)}</span>`:`<span>Entrar</span>`;ub.setAttribute("aria-label",`Usuario: ${titulo(quien)}. Tocar para cambiar la imagen`);ub.onclick=()=>quien?abrirOv("ovPerfil"):pedirUsuario()}
+  const ub=$("usuarioBtn"); if(ub){const n=nomCorto(quien);const av=avHTML(avDe(quien));const hU=n?`<i aria-hidden="true">${av||esc(n.charAt(0))}</i><span>${esc(n)}</span>`:`<span>Entrar</span>`;let fU="";try{fU=fotoUsrDe(quien)}catch(e){}if(ub.__h!==hU+fU){ub.__h=hU+fU;ub.innerHTML=hU}ub.setAttribute("aria-label",`Usuario: ${titulo(quien)}. Tocar para cambiar la imagen`);ub.onclick=()=>quien?abrirOv("ovPerfil"):pedirUsuario()}
   pintarSesion();aplicarPermisos();
   if($("quienEstado")) $("quienEstado").textContent=quien?"Este celular: "+titulo(quien):"Sin elegir";
   $("quienBtns").innerHTML=[...PERSONAS].sort((a,b)=>(b.n===quienAntes)-(a.n===quienAntes)).map(p=>`<button type="button" class="btn" data-entrar="${esc(p.n)}" style="padding:14px 16px;font-size:1.05rem">${esc(titulo(p.n))}</button>`).join("");
@@ -3796,7 +3796,7 @@ function pintarQuien(){
 }
 const sinNube=()=>esDemo()&&!window.__nube; // modo de prueba sin servidor: no hay PIN que revisar
 // El PIN de cada uno (solo llega al administrador) se queda en memoria, no se guarda en el equipo
-const usarLista=j=>{PERSONAS=(j.usuarios||[]).map(x=>({n:x.usuario,pin:!!x.tienePin,admin:!!x.admin,nombra:!!x.nombra,principal:!!x.principal,p:x.pin||"",correo:x.correo||"",alta:x.altaCorreo||0,b:!!x.bloqueado,oc:x.ocultas||[],d:!!x.descargar,eq:x.equipos||[],m:x.metodo||"pin",hu:x.huellas||[],nv:x.revisado===false}));guardarLS("cbo-personas",PERSONAS.map(({p,...r})=>r));pintarQuien();try{pintarAvisoNuevos()}catch(e){}};
+const usarLista=(j,fondo)=>{const antes=fondo===1?JSON.stringify(PERSONAS):"";PERSONAS=(j.usuarios||[]).map(x=>({n:x.usuario,pin:!!x.tienePin,admin:!!x.admin,nombra:!!x.nombra,principal:!!x.principal,p:x.pin||"",correo:x.correo||"",alta:x.altaCorreo||0,b:!!x.bloqueado,oc:x.ocultas||[],d:!!x.descargar,eq:x.equipos||[],m:x.metodo||"pin",hu:x.huellas||[],nv:x.revisado===false}));if(antes&&antes===JSON.stringify(PERSONAS))return;guardarLS("cbo-personas",PERSONAS.map(({p,...r})=>r));pintarQuien();try{pintarAvisoNuevos()}catch(e){}};
 // Nombre del equipo para la lista "Equipos con sesión abierta" del administrador
 let EQUIPO=(()=>{const a=navigator.userAgent||"";const um=(a.match(/Android [\d.]+; ([^;)]+)\)/)||[])[1];const so=/Android/i.test(a)?"Celular Android":/iPhone/i.test(a)?"Apple iPhone":/iPad/i.test(a)?"Apple iPad":/Windows/i.test(a)?"PC Windows":/Mac/i.test(a)?"Apple Mac":"Equipo";const nav=/Edg\//.test(a)?"Edge":/Chrome\//.test(a)?"Chrome":/Safari\//.test(a)?"Safari":/Firefox\//.test(a)?"Firefox":"";let inst=false;try{inst=matchMedia("(display-mode: standalone)").matches}catch{}return so+(inst?" · app instalada":nav?" · "+nav:"")})();
 const sesDe=j=>({u:j.usuario,t:j.token,admin:!!j.admin,ocultas:j.ocultas||[],descargar:!!(j.admin||j.descargar)});
@@ -3829,7 +3829,10 @@ async function entrarComo(n){
   ponerSesion(s);cerrarOv("ovQuien");toast("Entraste como "+titulo(s.u));
   perfilUlt=0;sincPerfil(true);if(s.admin)cargarUsuarios();cargar();
 }
-async function cargarUsuarios(){if(!cfg||sinNube())return;try{usarLista(await api("usuarios"))}catch(e){}}
+let usrEspera=false;
+async function cargarUsuarios(todo){if(!cfg||sinNube())return;try{const j=await api("usuarios"),a=document.activeElement,q=$("quienSeg");
+  if(q&&a&&q.contains(a)&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&!/^(checkbox|radio)$/.test(a.type)){if(!usrEspera){usrEspera=true;a.addEventListener("blur",()=>{usrEspera=false;setTimeout(cargarUsuarios,400)},{once:true})}return}
+  usarLista(j,todo===true?0:1)}catch(e){}}
 let pidiendo = false;
 let accesoPorCorreo = true;
 
@@ -4191,7 +4194,7 @@ async function guardarPermisos(n,li){
   const oc=(CBO_UNIDA?[...li.querySelectorAll("[data-secc]")].filter(c=>c.checked).map(c=>"ve-"+c.dataset.secc):[...li.querySelectorAll("[data-secc]")].filter(c=>!c.checked).map(c=>c.dataset.secc)).concat([...li.querySelectorAll("[data-obrap]")].filter(c=>c.checked).map(c=>c.dataset.obrap)),d=!!(li.querySelector("[data-desc]")||{}).checked;
   const p=PERSONAS.find(x=>x.n===n);if(p){p.oc=oc;p.d=d;p.nv=false;try{pintarAvisoNuevos()}catch(e){}}
   toast(`Permisos de ${nomCorto(n)} guardados.`);
-  api("permisos",{usuario:n,ocultas:oc,descargar:d}).then(usarLista).catch(e=>{toast("No se guardaron los permisos: "+e.message);cargarUsuarios()})
+  api("permisos",{usuario:n,ocultas:oc,descargar:d}).then(usarLista).catch(e=>{toast("No se guardaron los permisos: "+e.message);cargarUsuarios(true)})
 }
 async function cerrarSesionDe(n,id,ya){
   if(sinNube())return;
@@ -5615,7 +5618,8 @@ function pintarUDChart(){
    <g pointer-events="none"><rect x="${Math.min(W-86,x(N-1)-84)}" y="${Math.max(0,y(L.i)-30)}" width="84" height="22" rx="8" fill="var(--brand)"/><text x="${Math.min(W-86,x(N-1)-84)+42}" y="${Math.max(0,y(L.i)-30)+15}" text-anchor="middle" font-size="11" font-weight="800" fill="#fff">S/ ${lbl(L.i)}</text></g>
    <g font-size="10" fill="var(--muted)" text-anchor="middle" pointer-events="none">${D.map((d,k)=>`<text x="${x(k)}" y="${H-6}"${d.m===mes?' font-weight="800" fill="var(--ink)"':""}>${MESES[+d.m.slice(5)-1].slice(0,3)}</text>`).join("")}</g></svg>`;
   const sel=udSel&&D.find(d=>d.m===udSel);
-  $("udChart").innerHTML=`<div class="ud-ch"><b>Ingresos y gastos</b><div class="ud-lg"><span><i style="background:var(--in)"></i>Ingresos</span><span><i style="background:var(--out)"></i>Gastos</span></div></div>${svg}${sel?`<div class="ud-tip"><span><b>${titulo(MESES[+sel.m.slice(5)-1])}</b> · Ingresos ${fmt0(sel.i)} · Gastos ${fmt0(sel.g)}</span>${sel.m!==mes?`<button type="button" class="btnlink" data-udir="${sel.m}">Ver ese mes ›</button>`:""}</div>`:`<small class="h" style="color:var(--muted);font-size:.72rem">Toca un mes para ver el detalle</small>`}`;
+  const cG=$("udChart"),hG=`<div class="ud-ch"><b>Ingresos y gastos</b><div class="ud-lg"><span><i style="background:var(--in)"></i>Ingresos</span><span><i style="background:var(--out)"></i>Gastos</span></div></div>${svg}${sel?`<div class="ud-tip"><span><b>${titulo(MESES[+sel.m.slice(5)-1])}</b> · Ingresos ${fmt0(sel.i)} · Gastos ${fmt0(sel.g)}</span>${sel.m!==mes?`<button type="button" class="btnlink" data-udir="${sel.m}">Ver ese mes ›</button>`:""}</div>`:`<small class="h" style="color:var(--muted);font-size:.72rem">Toca un mes para ver el detalle</small>`}`;
+  if(cG.__h!==hG){cG.__h=hG;cG.innerHTML=hG}
 }
 document.addEventListener("click",e=>{
   const t=e.target.closest("[data-udtab],[data-udmov],[data-udver],[data-udsun],[data-udir2],[data-udm],[data-udir],[data-ud],#udSun,#udMeta,#udLogros"); if(!t||!t.closest("#ud")) return;
@@ -5776,7 +5780,7 @@ function pintarFlujo(){
   const lista=delMes(mes), S=sumas(lista), t=impuestos(mes);
   const corto=n=>{n=String(n||"");return n.length>14?n.slice(0,13)+"…":n};
   const k1=n=>n>=1000?(n/1000).toFixed(n>=10000?0:1).replace(".0","")+"k":String(Math.round(n));
-  if(!S.sI&&!S.sG){box.innerHTML=`<div class="fl-h"><b>¿A dónde se fue tu plata?</b></div><div class="empty" style="padding:12px 0">Aún no hay movimientos en ${lblMes(mes)}.</div>`;return}
+  if(!S.sI&&!S.sG){box.__h="";box.innerHTML=`<div class="fl-h"><b>¿A dónde se fue tu plata?</b></div><div class="empty" style="padding:12px 0">Aún no hay movimientos en ${lblMes(mes)}.</div>`;return}
   // Entradas: los 3 mejores clientes y el resto
   const cli=agrupar(S.ing); let ent=cli.slice(0,3).map(x=>[corto(x.n),x.t]);
   const restoC=cli.slice(3).reduce((a,x)=>a+x.t,0); if(restoC>0) ent.push(["Otros",restoC]);
@@ -5802,10 +5806,11 @@ function pintarFlujo(){
     svg+=banda(xM+9,ym2,h,xR,yr,h,`url(#flO${i})`)+`<rect x="${xR}" y="${yr}" width="${w}" height="${h}" rx="2" fill="${c}"/>`;
     const y=Math.max(yr+h/2,ult+24);ult=y;
     svg+=`<text x="${xR+w+6}" y="${y-2}">${esc(n)}</text><text class="v${n==="Te queda"?" q":""}" x="${xR+w+6}" y="${y+10}">${k1(v)}</text>`;yr+=h+gap;ym2+=v*k});
-  box.innerHTML=`<div class="fl-h"><b>¿A dónde se fue tu plata?</b><small>${lblMes(mes)}</small></div>
+  const hF=`<div class="fl-h"><b>¿A dónde se fue tu plata?</b><small>${lblMes(mes)}</small></div>
     <p class="fl-sub">Entraron <b>${fmt(S.sI)}</b> · salieron <b>${fmt(S.sG+t.tot)}</b></p>
     <svg class="fl-svg" viewBox="0 0 ${W} ${Math.max(yr,yl)+4}" role="img" aria-label="Flujo del dinero de ${lblMes(mes)}"><defs>${defs}</defs>${svg}</svg>
     ${queda<=0?`<p class="fl-sub" style="color:var(--out)">Este mes saliste ${fmt(-queda)} más de lo que entró.</p>`:""}`;
+  if(box.__h!==hF){box.__h=hF;box.innerHTML=hF}
 }
 
 /* ===== Extras: celebración, sonidos, saludo, meta del mes, racha, logros, contadores ===== */
@@ -8405,15 +8410,16 @@ document.head.insertAdjacentHTML("beforeend",`<style id="v132Css">
 </style>`);
 /* ===== v133: «Más» del celular ordenado por grupos de color ===== */
 const GRUPOS_MAS=[["Finanzas","fin",["gano","finanzas","sunat","libros","planilla","terceros","anual"]],["Obras","obr",["obras","control","asist","inventario"]],["Comercial","com",["visitas","m-presup","m-crm","m-compras","m-ocambio"]],["Personal","per",["m-emp","m-gastos","m-adel","m-lic","m-epp","m-docpers","m-subc","m-tareas"]],["Servicios","ser",["m-serv","m-agenda","m-flota","m-alq"]],["Documentos","doc",["documentos"]]];
-const obsMas=new MutationObserver(()=>{clearTimeout(obsMas.t);obsMas.t=setTimeout(ordenarMas,40)});
-function ordenarMas(){const ov=$("ovMas"),c=$("cboModsMas");if(!ov||!c)return;obsMas.disconnect();
-  try{const bs=[...c.querySelectorAll(":scope>[data-mod]")],usados=new Set();c.querySelectorAll(":scope>.mas-g").forEach(x=>x.remove());
-    const vis=b=>!b.hidden&&getComputedStyle(b).display!=="none";
-    GRUPOS_MAS.forEach(([t,k,L])=>{const g=L.map(m=>bs.find(b=>b.dataset.mod===m)).filter(Boolean);if(!g.length)return;
-      const h=document.createElement("p");h.className="mas-g";h.style.setProperty("--gc",`var(--sc-${k})`);h.textContent=t;h.hidden=!g.some(vis);c.append(h);g.forEach(b=>{c.append(b);usados.add(b)})});
-    const resto=bs.filter(b=>!usados.has(b));if(resto.length){const h=document.createElement("p");h.className="mas-g";h.textContent="Otros";h.hidden=!resto.some(vis);c.append(h);resto.forEach(b=>c.append(b))}}
+const obsMas=new MutationObserver(()=>ordenarMas());
+// Solo mueve los botones si el orden cambió: volver a ponerlos todos hacía parpadear la hoja
+function ordenarMas(){const c=$("cboModsMas");if(!c)return;obsMas.disconnect();
+  try{const bs=[...c.querySelectorAll(":scope>[data-mod]")],usados=new Set(),vis=b=>!b.hidden&&getComputedStyle(b).display!=="none",N=[],tit={};c.querySelectorAll(":scope>.mas-g").forEach(h=>{tit[h.textContent]=h});
+    const grupo=(t,k,g)=>{if(!g.length)return;let h=tit[t];if(!h){h=document.createElement("p");h.className="mas-g";if(k)h.style.setProperty("--gc",`var(--sc-${k})`);h.textContent=t}
+      const o=!g.some(vis);if(h.hidden!==o)h.hidden=o;N.push(h,...g);g.forEach(b=>usados.add(b))};
+    GRUPOS_MAS.forEach(([t,k,L])=>grupo(t,k,L.map(m=>bs.find(b=>b.dataset.mod===m)).filter(Boolean)));grupo("Otros","",bs.filter(b=>!usados.has(b)));
+    if(N.length&&(N.length!==c.children.length||N.some((x,i)=>c.children[i]!==x)))c.replaceChildren(...N)}
   catch(e){console.warn(e)}
-  obsMas.observe(ov,{childList:true,subtree:true,attributes:true,attributeFilter:["hidden"]})}
+  obsMas.observe(c,{childList:true,subtree:true,attributes:true,attributeFilter:["hidden"]})}
 setTimeout(ordenarMas,0);
 /* Tocar fuera de una ventana la cierra (buzón, caja chica, buscador, etc.). Los formularios no, para no perder lo escrito */
 document.addEventListener("click",e=>{const ov=e.target;if(!(ov instanceof HTMLElement)||ov.hidden)return;
@@ -8839,10 +8845,15 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-vernuevo]"
     let filas=L.map(r=>{const e=r.estado||r.tipo||"";return `<article class="panel mdl-it" data-mid="${escA(r.id)}">${r.foto?`<img class="mdl-foto" alt="" src="${r.foto}">`:""}<div class="mdl-tx"><b>${esc(D.tit(r)||"—")}</b><small>${esc(D.sub(r)||"")}</small></div>${e?`<span class="ctl-ch ${COLORES[e]||""}">${esc(e)}</span>`:""}
       <div class="mdl-acc">${(D.acc(r)||[]).filter(Boolean).map(a=>`<button type="button" class="btn2" data-macc="${a[0]}">${esc(a[1])}</button>`).join("")}<button type="button" class="btnlink" data-medit>Editar</button>${esAdmin()||r.por===quien?`<button type="button" class="btnlink" data-mborr>Borrar</button>`:""}</div></article>`}).join("");
     if(k==="agenda"){const ex=agendaExtra().filter(r=>r.fecha>=hoy()).sort((a,b)=>(a.fecha+(a.hora||"")).localeCompare(b.fecha+(b.hora||"")));if(ex.length)filas+=`<p class="pal-t" style="margin:16px 0 6px">También en tu agenda</p>`+ex.map(r=>`<article class="panel mdl-it mdl-ext"><div class="mdl-tx"><b>${esc(r.titulo)}</b><small>${esc([fCorta(r.fecha),r.hora,r.lugar].filter(Boolean).join(" · "))}</small></div><button type="button" class="btnlink" data-mir="${r.de}">Ver</button></article>`).join("")}
-    el.innerHTML=`<div class="mdl-cab"><div class="mdl-res">${resumen(k).map(x=>`<div class="mdl-kpi"><small>${x[0]}</small><b>${x[1]}</b></div>`).join("")}</div><button type="button" class="btn" data-mnuevo>+ Nuevo</button></div>
+    const h=`<div class="mdl-cab"><div class="mdl-res">${resumen(k).map(x=>`<div class="mdl-kpi"><small>${x[0]}</small><b>${x[1]}</b></div>`).join("")}</div><button type="button" class="btn" data-mnuevo>+ Nuevo</button></div>
       <div class="mdl-fil"><input class="mdl-q" placeholder="Buscar en ${esc(D.n.toLowerCase())}…" value="${escA(st[k].q)}" maxlength="40">${est.length?`<div class="mdl-chips"><button type="button" data-mf="" aria-pressed="${!st[k].f}">Todos</button>${est.map(x=>`<button type="button" data-mf="${escA(x)}" aria-pressed="${st[k].f===x}">${esc(x)}</button>`).join("")}</div>`:""}</div>
       ${D.extra?D.extra():""}<div class="mdl-lista">${filas||`<div class="panel mdl-vacio"><p>${esc(D.d)}.</p><p class="hint">Aún no hay registros. Toca «+ Nuevo».</p></div>`}</div>`;
-    const qi=el.querySelector(".mdl-q");qi.oninput=()=>{st[k].q=qi.value;const p=qi.selectionStart;pintar(k);const n=$("mdl-"+k).querySelector(".mdl-q");n.focus();try{n.setSelectionRange(p,p)}catch{}}}
+    const viejo=el.__q&&el.contains(el.__q)?el.__q:null;if(viejo&&el.__h===h)return;el.__h=h;
+    // Con la pantalla ya armada se cambia lo demás y el buscador se queda: no se pierde lo que se escribe ni se baja el teclado
+    if(viejo){const t=document.createElement("template");t.innerHTML=h;const fN=t.content.querySelector(".mdl-fil"),fV=viejo.parentNode,cN=fN.querySelector(".mdl-chips"),cV=fV.querySelector(".mdl-chips");
+      if(cN&&cV&&cN.outerHTML!==cV.outerHTML){const x=cV.scrollLeft;cV.replaceWith(cN);cN.scrollLeft=x}
+      const H=[...t.content.children],i=H.indexOf(fN);[...el.children].forEach(x=>{if(x!==fV)x.remove()});fV.before(...H.slice(0,i));fV.after(...H.slice(i+1));if(viejo.value!==st[k].q)viejo.value=st[k].q;return}
+    el.innerHTML=h;const qi=el.__q=el.querySelector(".mdl-q");qi.oninput=()=>{st[k].q=qi.value;pintar(k)}}
   window.cboModPintar=pintar;
   document.body.insertAdjacentHTML("beforeend",`<div class="overlay" id="ovMdl" hidden><form class="sheet" id="mdlForm" novalidate></form></div>`);
   let edit=null,modK="";
@@ -8957,7 +8968,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-vernuevo]"
   if(lmas)["sunat","movimientos","terceros","planilla","tablero","control","inventario","anual","documentos"].forEach(k=>lmas.querySelectorAll(`[data-ir="${k}"]`).forEach(x=>x.remove()));
   if(lmas)lmas.insertAdjacentHTML("beforebegin",`<p class="pal-t cbo-mas-t">Módulos</p><div class="cbo-mods cbo-mods-mas" id="cboModsMas"></div>`);
   const pintarMods=()=>{const L=MODS.filter(ve),t=L.map(m=>`<button type="button" class="cbo-mod cbo-mod-${m[0]}" data-mod="${m[0]}"><i>${ic(m[3])}</i><b>${m[1]}</b><small>${m[2]}</small></button>`).join("");
-    const mm=$("cboModsMas");if(mm)mm.innerHTML=t||`<p class="hint" style="margin:0">Aquí aparecerán tus herramientas cuando el administrador te asigne tus tareas.</p>`;{const ps=$("masPagoSun");if(ps)ps.hidden=secOculta("sunat")}
+    const mm=$("cboModsMas");if(mm&&mm.__t!==t){mm.__t=t;mm.innerHTML=t||`<p class="hint" style="margin:0">Aquí aparecerán tus herramientas cuando el administrador te asigne tus tareas.</p>`;ordenarMas()}{const ps=$("masPagoSun");if(ps)ps.hidden=secOculta("sunat")}
     // Inicio como siempre; solo quien no tiene Finanzas (Inicio vacío) ve ahí sus módulos o el aviso
     const sinF=secOculta("movimientos"),el=$("cboMods");if(ini)ini.classList.toggle("cbo-sin-fin",sinF);
     document.documentElement.classList.toggle("cbo-sinfin",sinF);if(!document.getElementById("cboSinFinCss"))document.head.insertAdjacentHTML("beforeend",`<style id="cboSinFinCss">.cbo-sinfin #monthsel{display:none!important}</style>`);
