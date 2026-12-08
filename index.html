@@ -6158,7 +6158,7 @@ function pintarAdornos(){
   document.querySelectorAll(".adw").forEach(w=>{const a=w.querySelector(".adorno");if(!a||a.dataset.k===k)return;a.dataset.k=k;
     a.innerHTML=k?`<svg viewBox="0 0 60 48" aria-hidden="true" focusable="false">${ADOR_ART[k]()}</svg>`:"";w.title=f?f[1]:""});
   document.querySelectorAll("#side .marca,#logoH,#adorPrev,#tbZona").forEach(z=>zPintar(z,matchMedia("(prefers-reduced-motion: reduce)").matches?"":k));
-  pintarFiestaBarra(k);
+  pintarFiestaBarra(k);try{gorraPintar(k)}catch(e){}
   document.querySelectorAll("#adorSeg [data-ador]").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.ador===(on?1:0))));
   const s=$("adorVer"); if(s){s.disabled=!on;s.value=adorVista}
   const v=$("cfgv-ador"); if(v) v.textContent=adorResumen();
@@ -8460,6 +8460,10 @@ function avisosLista(){
   // Obras que pasaron su plazo y material agotado o bajo
   try{invObrasLista().forEach(o=>{const e=estadoPlazo(o);if(e&&e.d!==null&&e.d<0){const p=plazoDe(o);L.push({k:"pz"+o,n:"u",ic:"obra",t:`Obra atrasada: ${o}`,d:`${-e.d} ${e.d===-1?"día":"días"} después del plazo`,ts:avDia(p.fin),ir:"obras"})}
     alertasStock(o).forEach(a=>{const it=(typeof INV_IDX!=="undefined"&&INV_IDX[a.k])||{n:a.k,u:""},ago=a.saldo<=0;L.push({k:"st"+o+a.k+a.med,n:ago?"u":"p",ic:"caja",t:`${ago?"Se agotó":"Stock bajo"}: ${it.n}${a.med?" "+a.med:""}`,d:`Quedan ${Math.max(0,a.saldo)} ${it.u||""} · obra ${o}`,ts:avDia(hoyISO),ir:"inventario",obra:o})})})}catch{}
+  // Facturas por pagar: desde 3 días antes de su fecha límite
+  try{if(sesion&&!enEspera()&&!secOculta("movimientos"))pagosPorVencer().forEach(({r,d})=>{const f=prodFicha(r),v=f.vence;
+    L.push({k:"pg"+f.id+v+(d<0?"v":d===0?"h":"p"),n:d<=0?"u":"p",ic:"cash",t:d<0?`Pago vencido hace ${-d} ${d===-1?"día":"días"}`:d===0?"Pago vence hoy":d===1?"Pago vence mañana":`Pago vence en ${d} días`,
+      d:`${titulo(r.desc||"Proveedor")} · ${fmt(r.monto)}`,ts:d<0?avDia(v):d===0?avDia(hoyISO):avDia(isoMas(v,-3)),ir:"pagos"})})}catch(e){}
   const oc=avOcultos();
   return L.filter(a=>!oc[a.k]).sort((a,b)=>b.ts-a.ts);
 }
@@ -9747,11 +9751,8 @@ const venceDias=r=>{const f=prodFicha(r);return f&&f.vence&&esPend(r)?Math.round
 const venceTxt=r=>{const d=venceDias(r);if(d===null)return"";const f=fCorta(prodFicha(r).vence).slice(0,5);return d<0?"Venció "+f:d===0?"Vence hoy":d===1?"Vence mañana":"Vence "+f};
 function pagosPorVencer(){return rows.filter(r=>r.tipo==="gasto"&&esPend(r)).map(r=>({r,d:venceDias(r)})).filter(x=>x.d!==null&&x.d<=3).sort((a,b)=>a.d-b.d)}
 function verPend(){ir("movimientos");const c=document.querySelector('.chip[data-f="pend"]');if(c)c.click()}
-function pintarPagos(){
-  const ini=document.querySelector('[data-sec="inicio"]'),L=sesion&&!enEspera()&&!secOculta("movimientos")?pagosPorVencer():[];let b=$("bannerPagos");if(!L.length){if(b)b.remove();return}if(!ini)return;
-  const v=L.filter(x=>x.d<0).length,h=`<div class="aviso-nuevo-f"><span class="aviso-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><p><b>${L.length===1?(v?"Un pago vencido":"Un pago por vencer"):v?`${L.length} pagos: ${v} ${v===1?"vencido":"vencidos"}`:`${L.length} pagos por vencer`} · ${fmt(L.reduce((a,x)=>a+x.r.monto,0)).replace(" ","&nbsp;")}</b><span>${esc(titulo(L[0].r.desc||""))}: ${venceTxt(L[0].r).toLowerCase()}</span></p><button class="btn" type="button" id="pagosVer">Ver</button></div>`;
-  if(!b){ini.insertAdjacentHTML("afterbegin",'<div class="aviso-nuevo" id="bannerPagos"></div>');b=$("bannerPagos")}
-  if(b.dataset.h!==h){b.dataset.h=h;b.innerHTML=h;$("pagosVer").onclick=verPend}}
+// Los pagos por vencer se ven en el buzón; aquí solo se pone al día la campanita
+function pintarPagos(){clearTimeout(pintarPagos.t);pintarPagos.t=setTimeout(()=>{try{if($("ovBuzon").hidden)pintarAvisos()}catch(e){console.error(e)}},60)}
 (function(){
   $("facPagoBox").insertAdjacentHTML("beforeend",'<label class="fac-vence" id="facVenceBox" hidden>Fecha límite<input type="date" id="facVenceIn"></label>');
   $("facVenceIn").oninput=e=>{facVence=e.target.value};
@@ -9763,6 +9764,150 @@ function pintarPagos(){
   const pp=()=>{try{pintarPagos()}catch(e){console.error(e)}},AP=aplicarPermisos;aplicarPermisos=function(){const r=AP.apply(this,arguments);pp();return r};setTimeout(pp,0);
   const I=irAviso;irAviso=function(k){if(k==="pagos"&&sesion){verPend();return}return I(k)};
 })();
+
+/* ===== v148: gorrita de temporada sobre la foto de perfil (solo computadora) =====
+   La foto es un círculo de 100 de ancho: cada gorra se dibuja siguiendo esa curva, para que calce con cualquier foto.
+   Sale y se va junto con los demás adornos. Las fiestas sin una gorra que quede natural no llevan nada. */
+const GO={
+  // Puntos sobre la curva de la frente
+  arco:(n,f)=>Array.from({length:n},(_,i)=>{const t=i/(n-1),u=1-t;return f(9*u*u+100*u*t+91*t*t,25*u*u-12*u*t+25*t*t,i)}).join(""),
+  grad:(id,a,b,c)=>`<linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset=".55" stop-color="${b}"/><stop offset="1" stop-color="${c}"/></linearGradient>`,
+  cono:(a,b,c,r1,r2)=>`<defs>${GO.grad("goC",a,b,c)}<clipPath id="goK"><path d="M24 15L50-36L76 15Q50 3 24 15Z"/></clipPath></defs><g transform="rotate(-7 50 12)"><path d="M24 15L50-36L76 15Q50 3 24 15Z" fill="url(#goC)"/><g clip-path="url(#goK)" fill="none" stroke-width="5"><path d="M20 6Q50-12 84 2" stroke="${r1}"/><path d="M28-12Q50-24 76-13" stroke="${r2}"/></g><path d="M23 15Q50 2 77 15" stroke="${r1}" stroke-width="5" stroke-linecap="round" fill="none"/><circle cx="50" cy="-35" r="6.5" fill="${r2}"/><circle cx="48" cy="-37" r="2.4" fill="#fff" opacity=".6"/></g>`,
+  flores:(cs,cc)=>`<path d="M9 25Q50-6 91 25" stroke="#3E8E41" stroke-width="5" fill="none" stroke-linecap="round"/>${GO.arco(8,(x,y,i)=>`<ellipse cx="${(x+5).toFixed(1)}" cy="${(y-7).toFixed(1)}" rx="6" ry="3" fill="#5DB761" transform="rotate(${i*24-100} ${(x+5).toFixed(1)} ${(y-7).toFixed(1)})"/>`)}${GO.arco(7,(x,y,i)=>AD.flor(x.toFixed(1),y.toFixed(1),i%2?5.4:7,cs[i%cs.length],cc))}`
+};
+const GORRAS={
+  navidad:()=>`<defs>${GO.grad("goR","#F2495C","#D41F36","#8E1023")}</defs><path d="M12 21C12-12 34-37 62-35C86-33 101-16 104 4C97-5 90-9 83-8C87 1 88 11 88 21Q50-6 12 21Z" fill="url(#goR)"/><path d="M83-8C76-17 66-22 55-22" stroke="#7A0C1D" stroke-width="2.6" fill="none" stroke-linecap="round" opacity=".6"/><path d="M24 0C29-14 40-24 52-27" stroke="#FF8D99" stroke-width="3" fill="none" stroke-linecap="round" opacity=".55"/><g fill="#C9D3DE">${GO.arco(10,(x,y)=>`<circle cx="${x.toFixed(1)}" cy="${(y+2).toFixed(1)}" r="8"/>`)}</g><g fill="#FFF">${GO.arco(10,(x,y)=>`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="7.6"/>`)}</g><circle cx="104" cy="9" r="9.5" fill="#C9D3DE"/><circle cx="103.4" cy="7.8" r="8.8" fill="#FFF"/>`,
+  anio:()=>GO.cono("#FFE9A3","#E9B93A","#9A7212","#1B1B22","#FFF4CC"),
+  cumple:()=>GO.cono("#6FA8FF","#2F6FD0","#173F80","#FFD54A","#FFD54A"),
+  carnaval:()=>GO.cono("#FF8FC0","#D6337C","#7A1E7E","#3EC6FF","#FFD54A"),
+  trabajo:()=>`<defs>${GO.grad("goT","#FFE27A","#F2B705","#B87E00")}</defs><path d="M11 22C9-14 30-31 50-31S91-14 89 22Q50-4 11 22Z" fill="url(#goT)"/><path d="M43-31Q50-35 57-31L58 6Q50 4 42 6Z" fill="#FFD84D" stroke="#C48A00" stroke-width="1.4"/><path d="M26 8C26-8 30-18 35-23M74 8C74-8 70-18 65-23" stroke="#C48A00" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M3 27Q50-8 97 27" stroke="#B87E00" stroke-width="8" fill="none" stroke-linecap="round"/><path d="M3 25Q50-10 97 25" stroke="#FFCB2E" stroke-width="6" fill="none" stroke-linecap="round"/>`,
+  patrias:()=>`<defs>${GO.grad("goP","#F2394A","#D91023","#8E0A17")}<clipPath id="goQ"><path d="M8 26C6-12 30-28 50-28S94-12 92 26Q50-4 8 26Z"/></clipPath></defs><path d="M3 22Q12 16 17 22L14 48Q10 55 6 48Z" fill="#B30D1D"/><path d="M97 22Q88 16 83 22L86 48Q90 55 94 48Z" fill="#B30D1D"/><path d="M8 26C6-12 30-28 50-28S94-12 92 26Q50-4 8 26Z" fill="url(#goP)"/><g clip-path="url(#goQ)" fill="none"><path d="M0 12Q50-22 100 12" stroke="#FFF" stroke-width="9"/><path d="M0 12Q50-22 100 12" stroke="#D91023" stroke-width="4" stroke-dasharray="5 5"/></g><path d="M8 25Q50-6 92 25" stroke="#FFF" stroke-width="6" fill="none" stroke-linecap="round"/><circle cx="50" cy="-30" r="8" fill="#FFF"/><circle cx="52" cy="-28" r="5" fill="#E3E7EC"/>`,
+  patricio:()=>`<defs>${GO.grad("goV","#4FCB70","#1F8A3B","#0E5223")}</defs><g transform="rotate(-6 50 12)"><path d="M25 12L21-30Q50-39 79-30L75 12Q50 0 25 12Z" fill="url(#goV)"/><path d="M24 0Q50-11 76 0L75 12Q50 0 25 12Z" fill="#10301A"/><rect x="42" y="-8" width="16" height="13" rx="2" fill="none" stroke="#FFD54A" stroke-width="3.4"/><path d="M6 23Q50-6 94 23" stroke="#0E5223" stroke-width="9" fill="none" stroke-linecap="round"/><path d="M6 21Q50-8 94 21" stroke="#2FA550" stroke-width="6.5" fill="none" stroke-linecap="round"/></g>`,
+  halloween:()=>`<defs>${GO.grad("goH","#7A5BB8","#4A3180","#22143F")}</defs><path d="M22 13C32-8 36-24 48-34C58-41 72-37 80-27C70-29 66-25 67-18C70-6 74 4 79 13Q50-2 22 13Z" fill="url(#goH)"/><path d="M27 4Q50-9 75 4L79 13Q50-2 22 13Z" fill="#F07B1A"/><rect x="43" y="-5" width="14" height="11" rx="2" fill="none" stroke="#FFE27A" stroke-width="3"/><path d="M0 25Q50-8 100 25" stroke="#22143F" stroke-width="9" fill="none" stroke-linecap="round"/><path d="M0 23Q50-10 100 23" stroke="#6546A6" stroke-width="5.5" fill="none" stroke-linecap="round"/>`,
+  primavera:()=>GO.flores(["#FF8FB1","#FFD23F","#B39DFF"],"#FFF3C4"),
+  rosa:()=>GO.flores(["#E23D6B","#FF8FB1"],"#FFE08A"),
+  muertos:()=>GO.flores(["#F7931E","#FFB52E"],"#B5500B")
+};
+let gorraK="";
+/* Dónde va la gorra en cada perfil: [centro x, centro y, tamaño, giro]
+   1) lo que la persona corrigió · 2) foto ya medida · 3) muñequito · 4) lo que halló el detector · 5) borde del círculo */
+const GORRA_AJ={"-1837339603":[40.5,30,.76,-7]},GORRA_MU={sol:[50,31,.62,0],con:[50,36,.68,0]},GORRA_BASE=[50,25,1,0];
+// Una foto puede tener varias cabezas: cada una lleva la suya
+const gorraTr=a=>`translate(${a[0]} ${a[1]}) rotate(${a[3]}) scale(${a[2]}) translate(-50 -25)`;
+const gorraHash=s=>{if(gorraHash.s!==s){let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))|0;gorraHash.s=s;gorraHash.h=String(h)}return gorraHash.h};
+const gorraFoto=()=>quien?avDe(quien)||fotoUsrDe(quien)||"":"";
+const gorraFicha=()=>(ctl.fotosusr||[]).find(x=>String(x.u||"").toUpperCase()===String(quien||"").toUpperCase());
+const gorraLista=a=>Array.isArray(a[0])?a:[a],gorraOk=a=>Array.isArray(a)&&a.length===4&&a.every(n=>typeof n==="number"&&isFinite(n));
+function gorraLugar(sinGuardar){const v=gorraFoto();if(AVATARES[v])return GORRA_MU[v]||[50,38,.62,0];if(!v.startsWith("data:image/"))return GORRA_BASE;
+  const h=gorraHash(v),r=gorraFicha();return !sinGuardar&&r&&r.gf===h&&gorraOk(r.gor)?r.gor:GORRA_AJ[h]||gorraSola(v,h)}
+// null = está midiendo: la gorra espera para no aparecer en un sitio y saltar a otro
+function gorraSola(v,h){const a=gorraMedidas()["f"+h];if(Array.isArray(a)&&a.length&&a.every(gorraOk))return a.length>1?a:a[0];if(a===0||gorraPrueba.falla===h||!GORRAS[gorraK]||!matchMedia("(min-width:981px)").matches)return GORRA_BASE;setTimeout(()=>gorraAuto(v,h),0);return null}
+// Los muñequitos con casco o gorra propia muestran cabello mientras llevan la de la fiesta
+function gorraCasco(sv){if(sv.dataset.go)return;sv.dataset.go="1";const C=[...sv.querySelectorAll("path,rect")].filter(e=>/^(M18 24C18 13|M21 21c1-5|M19 24c0-9|M41 21h12)/.test(e.getAttribute("d")||"")||(e.tagName==="rect"&&["6","23"].includes(e.getAttribute("y"))));
+  if(!C.length)return;C.forEach(e=>e.classList.add("go-casco"));C[0].insertAdjacentHTML("beforebegin",'<path class="go-pelo" d="M19 26c-1-11 6-15 13-15s14 4 13 15c-3-6-7-8-13-8s-10 2-13 8z" fill="#20140C"/>')}
+function gorraPintar(k){
+  if(k!==undefined)gorraK=k;const b=$("usuarioBtn"),i=b&&b.querySelector(":scope>i"),g=b&&b.querySelector(":scope>.gorra"),q=i&&quien&&GORRAS[gorraK]?gorraK:"";
+  if(b)b.classList.toggle("con-gorra",!!q);gorraEditor();
+  if(!q){if(g)g.remove();return}
+  const sv=i.querySelector("svg");if(sv)gorraCasco(sv);
+  const lu=gorraLugar();if(!lu){if(g)g.remove();return}const t=JSON.stringify(lu);if(g&&g.dataset.k===q&&g.dataset.t===t)return;if(g)g.remove();
+  i.insertAdjacentHTML("afterend",`<b class="gorra" data-k="${q}" data-t="${escA(t)}" aria-hidden="true"><svg viewBox="0 0 100 100" focusable="false">${gorraLista(lu).map(a=>`<g class="go-1" transform="${gorraTr(a)}">${GORRAS[q]()}</g>`).join("")}</svg></b>`)}
+// Ventana que pasa de angosta a ancha: recién ahí hace falta medir la foto
+try{matchMedia("(min-width:981px)").addEventListener("change",()=>gorraPintar())}catch(e){}
+/* Calza sola: un detector de rostros (MediaPipe) corre en el propio equipo; la foto no se envía a ningún sitio.
+   Se descarga una vez, solo en computadora, solo en fiesta y solo si la foto aún no está medida. */
+const GORRA_MP="https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14",GORRA_MOD="https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite";
+let gorraDet=null;
+const gorraDetector=()=>gorraDet||(gorraDet=(async()=>{const V=await import(GORRA_MP+"/vision_bundle.mjs"),f=await V.FilesetResolver.forVisionTasks(GORRA_MP+"/wasm");
+  return V.FaceDetector.createFromOptions(f,{baseOptions:{modelAssetPath:GORRA_MOD},runningMode:"IMAGE",minDetectionConfidence:.25})})().catch(e=>{gorraDet=null;throw e}));
+const gorraR=n=>Math.round(n*100)/100;
+// Persona: ojos, boca y ancho del rostro -> [centro x, centro y, tamaño, giro] en un cuadro de 100
+function gorraMedir(d){const k=d.k,m=(p,q)=>[(p[0]+q[0])/2,(p[1]+q[1])/2],dist=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1]);
+  const [a,c]=k[0][0]<=k[1][0]?[k[0],k[1]]:[k[1],k[0]],o=m(a,c),g=Math.atan2(c[1]-a[1],c[0]-a[0]),W=Math.max(dist(a,c)*2.3,dist(o,k[3])*2.05,d.w*1.05);
+  return [o[0]+Math.sin(g)*W*.28,o[1]-Math.cos(g)*W*.28,W/100*1.36,g*180/Math.PI]}
+// Dibujo: tiene colores planos. Se sigue el color de la cara y luego el del cabello para saber dónde empieza y termina la cabeza
+function gorraDibujo(P,N){
+  const dif=(i,c)=>Math.max(Math.abs(P[i*4]-c[0]),Math.abs(P[i*4+1]-c[1]),Math.abs(P[i*4+2]-c[2]));
+  const col=i=>[P[i*4],P[i*4+1],P[i*4+2]];let pl=0,tot=0;
+  for(let y=1;y<N;y+=2)for(let x=1;x<N;x+=2){const i=y*N+x;tot++;if(dif(i,col(i-1))<7&&dif(i,col(i-N))<7)pl++}
+  const llenar=(semillas,c,tol)=>{const v=new Uint8Array(N*N),q=[];semillas.forEach(i=>{if(!v[i]&&dif(i,c)<=tol){v[i]=1;q.push(i)}});let n=0,b=0,x0=N,x1=0,y0=N,y1=0,iz=0,de=0;
+    while(q.length){const i=q.pop(),x=i%N,y=(i-x)/N;n++;if(x<x0){x0=x;iz=y}if(x>x1){x1=x;de=y}if(y<y0)y0=y;if(y>y1)y1=y;if(!x||!y||x===N-1||y===N-1)b++;
+      for(const [j,ok] of [[i-1,x>0],[i+1,x<N-1],[i-N,y>0],[i+N,y<N-1]])if(ok&&!v[j]&&dif(j,c)<=tol){v[j]=1;q.push(j)}}
+    return {v,n,b,x0,x1,y0,y1,iz,de,w:x1-x0+1,h:y1-y0+1}};
+  return {plano:pl/tot,cabeza(d){
+    const e=N/100,cx=d.x*e,cy=d.y*e,r=d.w*e*.42,cub=new Map();
+    for(let a=-4;a<=4;a++)for(let b=-4;b<=4;b++){const x=Math.round(cx+a*r/4),y=Math.round(cy+b*r/4);if(x<0||y<0||x>=N||y>=N)continue;const i=y*N+x,k=col(i).map(n=>n>>4).join();(cub.get(k)||cub.set(k,[]).get(k)).push(i)}
+    let F=null;[...cub.values()].sort((a,b)=>b.length-a.length).slice(0,6).forEach(L=>{const f=llenar(L,col(L[0]),24);
+      if(f.n<N*N*.012||f.n>N*N*.6||f.b>N*.25||f.w>N*.95||f.w<d.w*e*.45||f.n<f.w*f.h*.3)return;if(!F||f.n>F.n)F=f});
+    if(!F)return null;
+    // Ancho de la cara: solo la parte de arriba, para no contar cuello ni manos
+    const fila=y=>{let a=-1,b=-1;for(let x=0;x<N;x++)if(F.v[y*N+x]){if(a<0)a=x;b=x}return [a,b]},alto=Math.min(F.h,F.w*1.15),M=[];for(let y=F.y0;y<F.y0+alto;y++)M.push([...fila(y),y]);
+    M.sort((a,b)=>(a[1]-a[0])-(b[1]-b[0]));const t=M[Math.floor(M.length*.9)];let x0=t[0],x1=t[1],y0=F.y0;const W0=x1-x0;
+    // Cabello: el color que toca la cara por arriba
+    const C=new Map();for(let x=x0;x<=x1;x++){let y=F.y0;while(y<F.y0+alto&&!F.v[y*N+x])y++;for(const g of [2,4,6]){const z=y-g;if(z<0)continue;const i=z*N+x;if(F.v[i])continue;const k=col(i).map(n=>n>>5).join();(C.get(k)||C.set(k,[]).get(k)).push(i)}}
+    let H=null;[...C.values()].filter(L=>L.length>W0*.2).forEach(L=>{const c=col(L[L.length>>1]),h=llenar(L,c,26);if(h.b>N*.12||h.n<W0*W0*.04||h.w>W0*2.2||h.y0>y0+W0*.3||h.y0<y0-W0*.9)return;if(!H||h.n>H.n)H=h});
+    let an=0;
+    if(H){y0=Math.min(y0,H.y0);let a=N,b=0;const lim=Math.min(N,y0+W0*.55);for(let y=H.y0;y<lim;y++)for(let x=0;x<N;x++)if(H.v[y*N+x]){if(x<a)a=x;if(x>b)b=x}
+      if(b>a){x0=Math.min(x0,Math.max(a,x0-W0*.3));x1=Math.max(x1,Math.min(b,x1+W0*.3))}}
+    // Giro: de un costado de la cara al otro
+    const lado=M.slice(-Math.max(3,M.length>>3)),izq=Math.min(...lado.map(m=>m[0])),der=Math.max(...lado.map(m=>m[1])),ym=q=>{const L=M.filter(q).map(m=>m[2]);return L.reduce((a,b)=>a+b,0)/L.length};
+    an=Math.atan2(ym(m=>m[1]>=der-2)-ym(m=>m[0]<=izq+2),der-izq)*180/Math.PI;if(Math.abs(an)>25)an=0;
+    const W=(x1-x0)/e,top=y0/e;return {a:[(x0+x1)/2/e,top+W*.29,W/100*1.22,an],n:F.n,caja:[x0/e,y0/e,x1/e,(F.y0+alto)/e]}}}}
+// Todas las cabezas de la foto. Lista vacía = no hay ninguna clara
+async function gorraBuscar(src){const im=new Image();im.src=src;await im.decode();const D=await gorraDetector(),T=384,n=Math.min(im.naturalWidth,im.naturalHeight),ox=(im.naturalWidth-n)/2,oy=(im.naturalHeight-n)/2;let L=[];
+  const c=document.createElement("canvas"),x=c.getContext("2d",{willReadFrequently:true});c.width=c.height=T;
+  // Foto entera, con margen (caras muy de cerca) y por partes (grupos con caras pequeñas)
+  const vistas=[[0,0,1],[-.33,-.33,1.66]];for(const a of [0,.25,.5])for(const b of [0,.25,.5])vistas.push([a,b,.5]);
+  for(const [vx,vy,z] of vistas){x.fillStyle="#808080";x.fillRect(0,0,T,T);x.drawImage(im,ox,oy,n,n,-vx/z*T,-vy/z*T,T/z,T/z);
+    D.detect(c).detections.forEach(d=>{if(!d.keypoints||d.keypoints.length<4)return;const b=d.boundingBox,u=(p,v)=>(v+p*z)*100,e={p:d.categories[0].score,k:d.keypoints.map(q=>[u(q.x,vx),u(q.y,vy)]),w:b.width/T*z*100,x:u((b.originX+b.width/2)/T,vx),y:u((b.originY+b.height/2)/T,vy)};
+      // Cara cortada por el borde de una parte: la ve mejor otra vista
+      if(z===.5&&(b.originX<4||b.originY<4||b.originX+b.width>T-4||b.originY+b.height>T-4))return;L.push(e)})}
+  // La misma cara vista varias veces cuenta una sola vez
+  const cerca=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)<Math.max(a.w,b.w)*.6;L.sort((a,b)=>b.p-a.p);L=L.filter((a,i)=>!L.slice(0,i).some(b=>cerca(a,b)));
+  const N=160;c.width=c.height=N;x.drawImage(im,ox,oy,n,n,0,0,N,N);const B=gorraDibujo(x.getImageData(0,0,N,N).data,N),R=[];
+  const cl=L.filter(d=>d.p>=.7);if(B.plano>(cl.length?.72:.5)){const V=[];L.filter(d=>d.p>=.25).forEach(d=>{const h=B.cabeza(d);if(h&&!V.some(v=>h.a[0]>v.caja[0]&&h.a[0]<v.caja[2]&&h.a[1]>v.caja[1]-5&&h.a[1]<v.caja[3])&&(!V.length||d.p>=.5)){V.push(h);R.push(h.a)}})}
+  if(!R.length)cl.forEach(d=>R.push(gorraMedir(d)));
+  const may=Math.max(0,...R.map(a=>a[2]));return R.filter(a=>a[2]>=may*.4).map(a=>gorraCabe(a,R.length)).filter(Boolean).slice(0,6)}
+// Que la gorra entre en la barra: si la cara llena la foto, se asienta en el borde de arriba
+function gorraCabe([x,y,s,g],n){if(s<.12||Math.hypot(x-50,y-50)>(n>1?47:60)||Math.abs(g)>40)return null;
+  if(s>.9){const t=Math.min(1,(s-.9)/.2);x+=(50-x)*t;s=Math.min(s,1)}
+  return [gorraR(x),gorraR(Math.max(y,61*s-44)),gorraR(s),gorraR(g)]}
+// Lo medido se recuerda en el equipo (0 = sin rostro claro: va al borde). undefined = todavía no se sabe
+const GORRA_AUTO_K="cbo-gorra-auto2",gorraMedidas=()=>leerLS(GORRA_AUTO_K,{})||{};
+const gorraPrueba={h:"",falla:""};
+async function gorraAuto(v,h){if(gorraPrueba.h===h)return;gorraPrueba.h=h;let a;
+  try{a=await Promise.race([gorraBuscar(v),new Promise((_,no)=>setTimeout(()=>no(new Error("tardó")),25000))]);
+    const m=gorraMedidas(),L=Object.keys(m);while(L.length>7)delete m[L.shift()];m["f"+h]=a.length?a:0;guardarLS(GORRA_AUTO_K,m);gorraPrueba.falla=""}
+  catch(e){console.warn("Gorrita:",e&&e.message||e);gorraPrueba.falla=h} // sin internet: al borde, y se intenta al volver a abrir
+  if(gorraDet){const d=gorraDet;gorraDet=null;d.then(x=>x.close()).catch(()=>{})}
+  if(gorraPrueba.h===h)gorraPrueba.h="";gorraPintar()}
+
+/* Acomodar la gorrita sobre una foto subida: se arrastra y se ajusta tamaño y giro. Queda guardado con la foto, en todos sus equipos */
+let gorraEd=null;
+function gorraEditor(){
+  const pf=$("perfilAv");if(!pf)return;let el=$("gorraAj");const v=gorraFoto(),ver=GORRAS[gorraK]&&v.startsWith("data:image/")&&gorraOk(gorraLugar());
+  if(!ver){if(el)el.remove();gorraEd=null;return}
+  const h=gorraHash(v),id=gorraK+h;if(el&&gorraEd&&gorraEd.id===id){if(!gorraEd.toco){gorraEd.a=gorraLugar().slice();gorraEdPintar()}return}
+  if(el)el.remove();gorraEd={id,h,a:gorraLugar().slice(),toco:false};
+  pf.insertAdjacentHTML("afterend",`<details id="gorraAj"><summary>¿Tu gorrita no calza bien? Corrígela</summary><div class="gaj"><div class="gaj-f" id="gajF" tabindex="0" role="group" aria-label="Gorrita sobre tu foto. Muévela con las flechas"><img alt="" draggable="false" src="${escA(v)}"><svg viewBox="0 0 100 100" aria-hidden="true"><g id="gajG">${GORRAS[gorraK]().replace(/(id="|url\(#)(go\w)/g,"$1ed$2")}</g></svg></div><div class="gaj-c"><p class="hint">Arrástrala hasta tu cabeza.</p><label>Tamaño<input type="range" id="gajT" min="30" max="130"></label><label>Inclinación<input type="range" id="gajR" min="-40" max="40"></label><div class="gaj-b"><button type="button" class="btn" id="gajOk">Guardar</button><button type="button" class="btnlink" id="gajNo">Automático</button></div></div></div></details>`);
+  const E=gorraEd,f=$("gajF"),lim=(n,a,b)=>Math.round(Math.min(b,Math.max(a,n))*10)/10,mover=(x,y)=>{E.a[0]=lim(x,5,95);E.a[1]=lim(y,0,80);E.toco=true;gorraEdPintar()};let d=null;
+  f.onpointerdown=e=>{e.preventDefault();f.focus({preventScroll:true});try{f.setPointerCapture(e.pointerId)}catch{}d=[e.clientX,e.clientY,E.a[0],E.a[1],100/f.getBoundingClientRect().width]};
+  f.onpointermove=e=>{if(d)mover(d[2]+(e.clientX-d[0])*d[4],d[3]+(e.clientY-d[1])*d[4])};f.onpointerup=f.onpointercancel=()=>{d=null};
+  f.onkeydown=e=>{const m={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(m){e.preventDefault();mover(E.a[0]+m[0],E.a[1]+m[1])}};
+  $("gajT").oninput=e=>{E.a[2]=+e.target.value/100;E.toco=true;gorraEdPintar()};$("gajR").oninput=e=>{E.a[3]=+e.target.value;E.toco=true;gorraEdPintar()};
+  $("gajNo").onclick=()=>{const u=gorraLugar(true);E.a=(gorraOk(u)?u:GORRA_BASE).slice();E.toco=true;gorraEdPintar()};
+  $("gajOk").onclick=()=>{const p=gorraFicha(),U=String(quien).toUpperCase();E.toco=false;
+    ctlGuardarRec("fotosusr",{...(p||{id:"fu-"+U.replace(/[^A-Z0-9]/g,"").slice(0,30),u:U,foto:v,obra:""}),gor:E.a.slice(),gf:E.h,ts:Date.now(),por:quien});gorraPintar();toast("Gorrita corregida")};
+  gorraEdPintar()}
+function gorraEdPintar(){const a=gorraEd.a;$("gajG").setAttribute("transform",gorraTr(a));$("gajT").value=Math.round(a[2]*100);$("gajR").value=a[3]}
+(function(){const pg=()=>{try{gorraPintar()}catch(e){console.error(e)}},Q=pintarQuien;pintarQuien=function(){const r=Q.apply(this,arguments);pg();return r};
+  const C=ctlPintar;ctlPintar=function(){const r=C.apply(this,arguments);pg();return r};
+  document.head.insertAdjacentHTML("beforeend",`<style id="v148Css">.gorra,.go-pelo,#gorraAj{display:none}
+@media (min-width:981px){.usuario{position:relative}.gorra{display:block;position:absolute;left:50%;top:50%;width:38px;height:38px;margin:-19px 0 0 -19px;pointer-events:none}.gorra svg{display:block;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 1px 1px rgba(0,0,0,.35))}
+.con-gorra .go-casco{display:none}.con-gorra .go-pelo{display:inline}
+#gorraAj{display:block;margin-top:14px}#gorraAj summary{display:flex;align-items:center;min-height:44px;cursor:pointer;font-size:.88rem;color:var(--muted)}.gaj{display:flex;align-items:center;gap:22px;padding-top:34px}.gaj-f{position:relative;flex:none;width:132px;height:132px;margin-left:12px;border-radius:50%;cursor:grab;touch-action:none;user-select:none}.gaj-f:active{cursor:grabbing}.gaj-f:focus-visible{outline:2px solid var(--brand-2);outline-offset:3px}.gaj-f img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block;pointer-events:none}.gaj-f svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.gaj-c{flex:1;min-width:0;display:grid;gap:8px}.gaj-c .hint{margin:0}.gaj-c label{display:grid;gap:2px;font-size:.84rem;font-weight:600}.gaj-c input{width:100%;min-height:28px;margin:0;padding:0;accent-color:var(--brand-2)}.gaj-b{display:flex;align-items:center;gap:12px}}</style>`);
+  try{pintarAdornos()}catch(e){console.error(e)}})();
 
 /* ===== v147: cierre de mes ===== */
 const cieDe=m=>(ctl.cierres||[]).find(c=>c.mes===m),cieNom=m=>lblMes(m).toLowerCase();
