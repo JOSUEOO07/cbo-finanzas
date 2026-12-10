@@ -261,7 +261,7 @@ input,select{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);b
   .tabla.apila tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 18px;padding:12px 0;border-bottom:1px solid var(--line)}
   .tabla.apila tr.hoy{background:var(--soft);border-radius:12px;padding:12px}
   .tabla.apila tr.total{border-top:2px solid var(--line)}
-  .tabla.apila td{border:0;padding:2px 0;display:flex;justify-content:space-between;gap:8px;font-size:.85rem}
+  .tabla.apila td{border:0;padding:2px 0;display:flex;justify-content:space-between;gap:8px;font-size:.85rem}.tabla.apila td[data-l]{flex-wrap:wrap;justify-content:flex-end;row-gap:0}.tabla.apila td[data-l]::before{margin-right:auto}
   .tabla.apila td:first-child{grid-column:1/-1;font-weight:700;font-size:1rem;padding-bottom:4px}
   .tabla.apila td[data-l]::before{content:attr(data-l);font-family:var(--body);color:var(--muted);font-size:.78rem}
   .kpis{grid-template-columns:1fr 1fr}
@@ -1363,7 +1363,7 @@ body.fiesta #titulo{background:linear-gradient(90deg,currentColor 0%,currentColo
 #marcaLogo,#logoHImg,#adorPrevImg,.bloqueo img,.setup img{filter:var(--logo-f,none)}
 
 /* Casillas de color: cada nombre dentro de la suya */
-.pal-esc{grid-template-columns:repeat(4,minmax(0,1fr))}
+.pal-esc{grid-template-columns:repeat(auto-fill,minmax(72px,1fr))}
 .pal-tono{grid-template-columns:minmax(0,1fr);min-width:0}
 .pal-tono span{min-width:0;font-size:11.5px}
 @media (max-width:340px){.pal-tono span{font-size:10px;letter-spacing:-.01em}.pal-fams{grid-template-columns:repeat(4,minmax(0,1fr))!important}.pal-tono{padding-left:1px;padding-right:1px}}
@@ -2512,7 +2512,7 @@ function filaMov(r,acc){
   const compTxt={factura:"Factura",boleta:"Boleta",ninguno:"Sin comprobante"};
   const c=r.tipo==="ingreso"?"in":"out"; const [y,m,d]=r.fecha.split("-");
   const html=`<div class="item tap" role="button" tabindex="0" data-id="${esc(r.id)}" aria-label="Ver ${esc(r.desc||r.categoria)}, ${fmt(r.monto)}"><div class="ic ${c}"><span class="${c}">${c==="in"?"+":"−"}</span></div>
-    <div class="desc"><b>${esc(r.desc||r.categoria)}</b><small><span>${esc(r.categoria)}</span><span>${d}/${m}/${y}</span>${r.por?`<span>· ${esc(nomCorto(r.por))}</span>`:""}${r.pendiente&&colaVisible()?`<span class="tag pend">${navigator.onLine?"⚠️ Sin guardar":"📶 Sin internet"}</span>`:""}${esPagoSun(r)?`<span class="tag sun">Pago SUNAT${r.numero?" · orden "+esc(r.numero):""}</span>`:`<span class="tag">${compTxt[r.comprobante||"ninguno"]}${r.serie?" "+esc(r.serie)+"-"+esc(r.numero):""}</span>`}${r.detraccion?`<span class="tag det">Detracción ${fmt(r.detMonto||0)}</span>`:""}${window.__facOk&&esPend(r)?`<span class="est av">${movEstado(r)[0]}</span>`:""}</small>${window.__facOk&&prodItems(r).length?`<span class="mprods">${prodMini(r)}</span>`:""}</div>
+    <div class="desc"><b>${esc(r.desc||r.categoria)}</b><small><span>${esc(r.categoria)}</span><span>${d}/${m}/${y}${r.creado?" · "+hora12(r.creado):""}</span>${r.por?`<span>· ${esc(nomCorto(r.por))}</span>`:""}${r.pendiente&&colaVisible()?`<span class="tag pend">${navigator.onLine?"⚠️ Sin guardar":"📶 Sin internet"}</span>`:""}${esPagoSun(r)?`<span class="tag sun">Pago SUNAT${r.numero?" · orden "+esc(r.numero):""}</span>`:`<span class="tag">${compTxt[r.comprobante||"ninguno"]}${r.serie?" "+esc(r.serie)+"-"+esc(r.numero):""}</span>`}${r.detraccion?`<span class="tag det">Detracción ${fmt(r.detMonto||0)}</span>`:""}${window.__facOk&&esPend(r)?`<span class="est av">${movEstado(r)[0]}</span>`:""}</small>${window.__facOk&&prodItems(r).length?`<span class="mprods">${prodMini(r)}</span>`:""}</div>
     <div class="amt ${c}">${c==="in"?"+":"−"} ${fmt(r.monto)}</div>
     <span class="chev" aria-hidden="true">›</span></div>`;
   return acc?`<div class="swipe" data-id="${esc(r.id)}"><div class="acc"><button type="button" data-a="editar">✎<span>Editar</span></button><button type="button" data-a="repetir">↻<span>Repetir</span></button><button type="button" data-a="borrar">🗑<span>Borrar</span></button></div>${html}</div>`:html;
@@ -2658,7 +2658,7 @@ function abrirMov(id){
     ${p.igv?`<div class="tl"><span>Valor sin IGV · IGV</span><span class="num">${fmt(p.base)} · ${fmt(p.igv)}</span></div>`:""}
     ${r.detraccion?`<div class="tl"><span>Detracción ${r.detPct||""}%</span><span class="num">${fmt(r.detMonto||0)}</span></div>`:""}
     ${r.obra?`<div class="tl"><span>Obra</span><span>${esc(r.obra)}</span></div>`:""}
-    <div class="tl"><span>Registrado por</span><span>${r.por?esc(titulo(r.por)):"—"}</span></div>
+    <div class="tl"><span>Registrado por</span><span>${r.por?esc(titulo(r.por)):"—"}</span></div>${r.creado?`<div class="tl"><span>Registrado el</span><span>${fechaHora12(r.creado)}</span></div>`:""}
     ${prodDetalle(r)}
     ${r.fotoUrl?(/^data:image\//.test(r.fotoUrl)?`<img class="foto" src="${r.fotoUrl}" alt="Foto del comprobante">`:`<a class="btn2" href="${esc(r.fotoUrl)}" target="_blank" rel="noopener" style="text-align:center">📷 Ver foto del comprobante ↗</a>`):""}`;
   if(!MQ_TAB.matches&&!esPlanilla(r)&&!esPagoSun(r))$("movDet").innerHTML=movChico(r,p);
@@ -3600,6 +3600,7 @@ async function cargar(){
 const COLA_K="cbo-cola";
 // Hasta el 04/11/2026 todos los comprobantes los registró Josué Villar; desde ahí, cada equipo registra con su nombre
 const CORTE_POR="2026-11-04", CORTE_POR_MS=new Date("2026-11-05T00:00:00-05:00").getTime();
+const hora12=t=>{const d=new Date(+t);return isNaN(d)?"":d.toLocaleTimeString("es-PE",{hour:"numeric",minute:"2-digit",hour12:true})},fechaHora12=t=>{const d=new Date(+t);return isNaN(d)?"":d.toLocaleDateString("es-PE",{day:"2-digit",month:"2-digit",year:"numeric"})+", "+hora12(t)};
 function porHistorico(r){const antes=r.creado?(+r.creado<CORTE_POR_MS):(String(r.fecha||"")<=CORTE_POR);if(!r.por||antes)r.por="JOSUÉ VILLAR";return r}
 const colaDeSesion = s => typeof s?.t === "string" && s.t.startsWith("correo~") ? COLA_K + ":" + s.u : COLA_K;
 let cola=leerLS(colaDeSesion(sesion),[]), servidorRows=leerLS(CACHE_K,[]).map(porHistorico), enviando=false;
@@ -7464,8 +7465,8 @@ document.head.insertAdjacentHTML("beforeend",`<style id="docsCboCss">
 /* ===== Barra lateral compacta: grupos plegables y sub-opciones de Control de obra solo dentro de Control de obra ===== */
 (function(){
   const nav=$("nav");if(!nav)return;
-  const K="cbo-nav-cerrados",SOLOS=["General","Documentos"];
-  let cerr=new Set(leerLS(K,null)||["Finanzas","Obras","Comercial","Personal","Servicios"]);
+  const K="cbo-nav-cerrados",SOLOS=["General"];
+  let cerr=new Set(leerLS(K,null)||["Finanzas","Obras","Comercial","Personal","Servicios","Documentos"]);if(!leerLS("cbo-nav-v157",0)){cerr.add("Documentos");guardarLS(K,[...cerr]);guardarLS("cbo-nav-v157",1)}
   const aplicar=()=>{
     let g="";[...nav.children].forEach(e=>{if(e.classList.contains("nav-g")){g=e.textContent.trim();e.dataset.g=g}else e.dataset.g=g});
     const act=typeof seccion!=="undefined"?seccion:"",ab=nav.querySelector(`button[data-s="${act}"]`),gAct=ab?ab.dataset.g:"";
@@ -8413,8 +8414,8 @@ const GRUPOS_MAS=[["Finanzas","fin",["gano","finanzas","sunat","libros","planill
 const obsMas=new MutationObserver(()=>ordenarMas());
 // Solo mueve los botones si el orden cambió: volver a ponerlos todos hacía parpadear la hoja
 function ordenarMas(){const c=$("cboModsMas");if(!c)return;obsMas.disconnect();
-  try{const bs=[...c.querySelectorAll(":scope>[data-mod]")],usados=new Set(),vis=b=>!b.hidden&&getComputedStyle(b).display!=="none",N=[],tit={};c.querySelectorAll(":scope>.mas-g").forEach(h=>{tit[h.textContent]=h});
-    const grupo=(t,k,g)=>{if(!g.length)return;let h=tit[t];if(!h){h=document.createElement("p");h.className="mas-g";if(k)h.style.setProperty("--gc",`var(--sc-${k})`);h.textContent=t}
+  try{const bs=[...c.querySelectorAll(":scope>[data-mod]")],usados=new Set(),vis=b=>!b.hidden&&(b.classList.contains("mas-oc")||getComputedStyle(b).display!=="none"),N=[],tit={};c.querySelectorAll(":scope>.mas-g").forEach(h=>{tit[h.dataset.t||h.textContent]=h});
+    const grupo=(t,k,g)=>{if(!g.length)return;let h=tit[t];if(!h){h=document.createElement("p");h.className="mas-g";h.dataset.t=t;if(k)h.style.setProperty("--gc",`var(--sc-${k})`);h.textContent=t}
       const o=!g.some(vis);if(h.hidden!==o)h.hidden=o;N.push(h,...g);g.forEach(b=>usados.add(b))};
     GRUPOS_MAS.forEach(([t,k,L])=>grupo(t,k,L.map(m=>bs.find(b=>b.dataset.mod===m)).filter(Boolean)));grupo("Otros","",bs.filter(b=>!usados.has(b)));
     if(N.length&&(N.length!==c.children.length||N.some((x,i)=>c.children[i]!==x)))c.replaceChildren(...N)}
@@ -9375,7 +9376,7 @@ const prodMini=r=>{const L=prodItems(r);return L.length?`<span class="mp">${L.le
 function movChico(r,p){const L=prodItems(r),x=prodFicha(r),e=movEstado(r),c=r.tipo==="ingreso"?"in":"out",sin=(r.comprobante||"ninguno")==="ninguno",fila=(k,v)=>v?`<div class="tl"><span>${k}</span><span>${v}</span></div>`:"",mio=puedeCambiar(r);
   const inv=L.length&&r.tipo==="gasto"&&!secOculta("inventario");
   return`<div class="mch-t"><span class="amtg ${c}">${c==="in"?"+":"−"} ${fmt(r.monto)}</span><span class="est ${e[1]}">${e[0]}</span></div><b>${esc(titulo(r.desc||r.categoria||"Sin nombre"))}</b>
-    <p class="mch-d">${fechaCorta(r.fecha)} ${r.fecha.slice(0,4)} · ${esc(sin?"Sin comprobante":[COMP_TXT[r.comprobante]||"",[r.serie,r.numero].filter(Boolean).join("-")].join(" ").trim())}${r.obra?"<br>"+esc(titulo(r.obra)):""}</p>
+    <p class="mch-d">${fechaCorta(r.fecha)} ${r.fecha.slice(0,4)}${r.creado?" · "+hora12(r.creado):""} · ${esc(sin?"Sin comprobante":[COMP_TXT[r.comprobante]||"",[r.serie,r.numero].filter(Boolean).join("-")].join(" ").trim())}${r.obra?"<br>"+esc(titulo(r.obra)):""}</p>
     ${L.length?`<div class="mch-p">${L.map((y,i)=>`<div${i>2?' class="mas"':""}><b>${prodCant(y.c)}</b><span>${esc(y.d)}</span><span class="num">${fmt(y.t)}</span></div>`).join("")}${L.length>3?`<button type="button" class="btnlink" data-prod="todo">Ver los ${L.length} productos</button>`:""}</div>`:""}
     ${L.length&&r.tipo==="gasto"?precHTML(precLista(L,{id:x.id,ci:x.ci,fecha:r.fecha,ruc:r.ruc})):""}
     ${mio&&esPend(r)&&x?`<button type="button" class="btn pri" data-prod="pago">${c==="in"?"Registrar cobro":"Registrar pago"}</button>`:""}
@@ -10379,7 +10380,7 @@ const plaNeg=k=>/^(d|su|rg|cre)$/.test(plaFam(k));
 const plaSim=(s,x,y,g,e)=>`<g class="pla-sy${plaNeg(s.k)?" ds":""}" style="--c:${plaTipo(s).col}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)})${g?` rotate(${g.toFixed(1)})`:""}${e&&e!==1?` scale(${e})`:""}">${plaNeg(s.k)?`<g class="hl">${PLA_SY[s.k]}</g>`:""}${PLA_SY[s.k]||PLA_SY.x}</g>`;
 // Cota de plano: línea con remates a 45° y la medida encima
 function plaDim(A,B,t,cl){const L=plaD(A,B);if(L<3)return "";const u=[(B[0]-A[0])/L,(B[1]-A[1])/L],r=[(u[0]-u[1])*4,(u[1]+u[0])*4],q=p=>`M${(p[0]-r[0]).toFixed(1)} ${(p[1]-r[1]).toFixed(1)}L${(p[0]+r[0]).toFixed(1)} ${(p[1]+r[1]).toFixed(1)}`;let g=Math.atan2(u[1],u[0])*180/Math.PI;if(g>=89.9)g-=180;if(g<-90.1)g+=180;const m=[(A[0]+B[0])/2,(A[1]+B[1])/2];return `<path class="pla-cl ${cl||""}" d="M${A.map(z=>z.toFixed(1)).join(" ")}L${B.map(z=>z.toFixed(1)).join(" ")}${q(A)}${q(B)}"/>${t?`<text class="pla-cx ${cl||""}" transform="translate(${m[0].toFixed(1)} ${m[1].toFixed(1)}) rotate(${g.toFixed(1)})" y="4.500">${t}</text>`:""}`}
-const plaM2=x=>(Math.round(Math.max(0,x)*100)/100).toFixed(2);
+const plaM2=x=>{const mm=Math.round(Math.max(0,x)*1000);return (mm/1000).toFixed(mm%10?3:2)};
 function plaEtiq(L,W,H,sel,mini,U){U=U||[];if(mini){L.forEach(g=>Object.assign(g,{lx:g.x,ly:g.y,w:0,h:0}));return ""}const P=[];return L.map(g=>{const nm=g.n.length>22?g.n.slice(0,21)+"…":g.n,w=nm.length*6.5+8,h=16;let k=0,x,y;const pisa=()=>P.some(q=>Math.abs(q.lx-x)<(q.w+w)/2+3&&Math.abs(q.ly-y)<h+1)||k<60&&U.some(q=>Math.abs(q[0]-x)<w/2+q[2]&&Math.abs(q[1]-y)<h/2+q[3]);
     do{const d=(g.d0||20)+Math.floor(k/5)*8,c=[0,1,-1,2,-2][k%5]*(Math.abs(g.dx)>.5?13:w/4+6);x=Math.max(w/2+2,Math.min(W-w/2-2,g.x+g.dx*(d+(Math.abs(g.dx)>.5?w/2-6:0))-g.dy*c));y=Math.max(h/2+2,Math.min(H-h/2-2,g.y+g.dy*d+g.dx*c));k++}while(k<90&&pisa());if(g.id!==sel&&k>45){Object.assign(g,{lx:g.x,ly:g.y,w:0,h:0});return ""}
     Object.assign(g,{lx:x,ly:y,w,h});P.push(g);return `<text class="pla-nm${g.id===sel?" sel":""}${g.med?"":" pm"}${g.mal?" mal":""}" x="${x.toFixed(1)}" y="${(y+4.2).toFixed(1)}">${esc(nm)}</text>`}).join("")}
@@ -11363,7 +11364,7 @@ async function pptSale(b,que){
     else if(vista==="busca")c=cab("Conectar la wincha")+`<div class="wn-espera"><i></i><b>Conectando con ${esc(W.nom||"la wincha")}…</b><small>No la apagues.</small></div>`;
     else if(vista==="error")c=cab("No se pudo conectar")+`<p class="wn-nota mal">${esc(W.err||"No se encontró la wincha.")}</p>`+pasos+`<button type="button" class="btn" data-wna="buscar">Intentar otra vez</button>`;
     else{const u=W.ult;c=cab(vista==="prueba"?"Wincha conectada":"Wincha láser")+`<div class="wn-est ${W.est}"><i></i><span><b>${W.est==="si"?"Conectada":W.est==="vuelve"?"Desconectada · se reconecta sola":"Sin conectar"}</b><small>${esc(W.nom||(r&&r.nom)||"")}</small></span></div>
-      <div class="wn-prueba ${u&&cuenta?"llego":""}"><small>${cuenta?"Medida de prueba":"Haz una medida de prueba"}</small><b>${u?visF(u)+"<span> m</span>":"—"}</b><p>${cuenta?"Llegó bien. Revisa que sea igual a la pantalla de la wincha.":W.datos?"La wincha envió datos que la app aún no entiende. Toca «Copiar detalle» y envíaselo a Claude.":"Dispara la wincha una vez."}</p></div>
+      <div class="wn-prueba ${u&&cuenta?"llego":""}"><small>${cuenta?"Medida de prueba":"Haz una medida de prueba"}</small><b>${u?(Math.round(u*1000)/1000).toFixed(3)+"<span> m</span>":"—"}</b><p>${cuenta?"Llegó bien. Revisa que sea igual a la pantalla de la wincha.":W.datos?"La wincha envió datos que la app aún no entiende. Toca «Copiar detalle» y envíaselo a Claude.":"Dispara la wincha una vez."}</p></div>
       <button type="button" class="btn" data-wnx>${vista==="prueba"?"Listo, a medir":"Cerrar"}</button>
       <div class="wn-sec">${W.est==="no"?`<button type="button" class="btn2" data-wna="buscar">Conectar</button>`:`<button type="button" class="btn2" data-wna="desc">Desconectar</button>`}<button type="button" class="btn2" data-wna="olvidar">Olvidar esta wincha</button></div>
       <details class="wn-det"><summary>Detalle técnico</summary><pre>${esc(W.log.slice(-60).join("\n")||"Sin datos todavía")}</pre><button type="button" class="btnlink" data-wna="copiar">Copiar detalle</button></details>`}
@@ -11418,8 +11419,8 @@ async function pptSale(b,que){
   let uR=0,uV=-1;
   function recibe(m){const ah=Date.now();if(Math.abs(m-uV)<1e-4&&ah-uR<700)return;uR=ah;uV=m;W.ult=m;anota("Medida: "+m.toFixed(3)+" m");
     if(!$("ovWn").hidden){cuenta++;hoja();try{navigator.vibrate&&navigator.vibrate(15)}catch(e){}return}
-    const i=document.activeElement;if(!esMed(i)){toast(`${visF(m)} m · toca primero la casilla donde va la medida`);return}
-    const cm=enCm(i),v=cm?String(Math.round(m*1000)/10):m.toFixed(2),n=nombre(i);
+    const i=document.activeElement;if(!esMed(i)){toast(`${(Math.round(m*1000)/1000).toFixed(3).replace(/0$/,"")} m · toca primero la casilla donde va la medida`);return}
+    /* v157: medida exacta, como la wincha (mm) */const cm=enCm(i),v=cm?String(Math.round(m*1000)/10):(Math.round(m*1000)/1000).toFixed(3).replace(/0$/,""),n=nombre(i);
     i.value=v;i.dispatchEvent(new Event("input",{bubbles:true}));i.dispatchEvent(new Event("change",{bubbles:true}));
     try{navigator.vibrate&&navigator.vibrate(15)}catch(e){}i.classList.remove("wn-ok");void i.offsetWidth;i.classList.add("wn-ok");
     msg=`${v} ${cm?"cm":"m"} en ${esc(n)}`;msgT=Date.now()+1500;pista();setTimeout(()=>{avanza(i);setTimeout(pista,30)},420);setTimeout(pista,1550)}
@@ -11457,6 +11458,116 @@ async function pptSale(b,que){
   @media (prefers-reduced-motion:reduce){.wn-ok{animation:none;outline:2px solid #4ade80}.wn-espera i{animation-duration:2.4s}}
   </style>`);
   setTimeout(()=>{try{ponUI()}catch(e){}},0);
+})();
+/* ===== v157: «Más» por grupos que se abren y cierran (pedido de Josué). Al entrar se ven solo los grupos; tocas uno y se abre ===== */
+(function(){
+  const K="cbo-mas-abiertos";let A=new Set(leerLS(K,[]));
+  const CH='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
+  function masGrupos(){const c=$("cboModsMas");if(!c)return;let h=null,L=[];
+    const cierra=()=>{if(!h)return;const t=h.dataset.t||h.textContent,ab=A.has(t),n=L.filter(b=>!b.hidden).length,html=`<span class="mg-t">${esc(t)}</span><span class="mg-n">${n}</span><span class="mg-c">${CH}</span>`;
+      if(!h.querySelector(".mg-t")||h.querySelector(".mg-n").textContent!==String(n))h.innerHTML=html;
+      if(h.getAttribute("role")!=="button"){h.setAttribute("role","button");h.tabIndex=0}
+      if(h.getAttribute("aria-expanded")!==String(ab))h.setAttribute("aria-expanded",String(ab));
+      L.forEach(b=>b.classList.toggle("mas-oc",!ab))};
+    for(const x of c.children){if(x.classList.contains("mas-g")){cierra();h=x;L=[]}else if(h)L.push(x)}cierra()}
+  const om=ordenarMas;ordenarMas=function(){const r=om.apply(this,arguments);try{masGrupos()}catch(e){console.warn(e)}return r};
+  function toca(h){const t=h.dataset.t||h.textContent;if(A.has(t))A.delete(t);else A.add(t);guardarLS(K,[...A]);masGrupos();
+    if(A.has(t)){const ul=[...$("cboModsMas").children];const u=ul[ul.indexOf(h)+1];if(u)u.closest(".sheet")&&setTimeout(()=>{const r=h.getBoundingClientRect(),s=h.closest(".sheet"),sr=s.getBoundingClientRect();if(r.top>sr.bottom-180)s.scrollBy({top:r.top-sr.top-70,behavior:"smooth"})},30)}}
+  document.addEventListener("click",e=>{const h=e.target.closest("#cboModsMas .mas-g");if(h){e.preventDefault();toca(h)}});
+  document.addEventListener("keydown",e=>{const h=e.target.closest&&e.target.closest("#cboModsMas .mas-g");if(h&&(e.key==="Enter"||e.key===" ")){e.preventDefault();toca(h)}});
+  document.head.insertAdjacentHTML("beforeend",`<style id="masGCss">
+  #cboModsMas .mas-g{margin:0!important;min-height:52px;padding:0 14px;border-radius:14px;background:var(--surface);border:1px solid var(--line);cursor:pointer;user-select:none;-webkit-user-select:none;font-size:.8rem;transition:background-color .15s ease}
+  #cboModsMas .mas-g:not(:first-child){margin-top:8px!important}
+  #cboModsMas .mas-g::after{display:none}
+  #cboModsMas .mg-t{flex:1}
+  #cboModsMas .mg-n{min-width:24px;height:22px;padding:0 7px;border-radius:11px;display:grid;place-items:center;font:700 .74rem var(--body,inherit);letter-spacing:0;text-transform:none;color:var(--gc,var(--muted));background:color-mix(in srgb,var(--gc,var(--muted)) 16%,transparent)}
+  #cboModsMas .mg-c{display:grid;place-items:center;width:22px;height:22px;color:var(--muted)}#cboModsMas .mg-c svg{width:18px;height:18px;transition:transform .2s cubic-bezier(.23,1,.32,1)}
+  #cboModsMas .mas-g[aria-expanded="true"]{background:color-mix(in srgb,var(--gc,var(--muted)) 9%,var(--surface));border-color:color-mix(in srgb,var(--gc,var(--muted)) 35%,var(--line))}
+  #cboModsMas .mas-g[aria-expanded="true"] .mg-c svg{transform:rotate(90deg)}
+  #cboModsMas .mas-g[aria-expanded="true"]+.cbo-mod{margin-top:2px}
+  #cboModsMas .mas-g:focus-visible{outline:2px solid var(--brand-2);outline-offset:2px}
+  #cboModsMas>.mas-oc{display:none!important}
+  /* Repetidas: ya están en Obras, Reportes/Finanzas e Impuestos SUNAT */
+  #ovMas .lista-mas>[data-ir="obras"],#ovMas .lista-mas>.repCsv,#ovMas .lista-mas>.repPdf,#ovMas #masPagoSun{display:none!important}
+  #cboModsMas>.cbo-mod:not(.mas-oc){animation:mgEntra .2s cubic-bezier(.23,1,.32,1)}
+  @keyframes mgEntra{from{opacity:0;transform:translateY(-4px)}}
+  @media (hover:hover) and (pointer:fine){#cboModsMas .mas-g:hover{background:color-mix(in srgb,var(--gc,var(--muted)) 7%,var(--surface))}}
+  @media (prefers-reduced-motion:reduce){#cboModsMas>.cbo-mod:not(.mas-oc){animation:none}#cboModsMas .mg-c svg{transition:none}}
+  </style>`);
+  setTimeout(()=>{try{masGrupos()}catch(e){}},0);
+})();
+
+/* v157: pago a trabajador en computadora, ventana ancha propia (datos, desglose del pago y comprobante) */
+(function(){
+  const MQ=matchMedia("(min-width:981px)");
+  document.head.insertAdjacentHTML("beforeend",`<style id="pagoAnchoCss">
+  #ovMov .sheet.mov-pla{max-width:980px!important;width:calc(100% - 40px);padding:18px 22px;display:grid;grid-template-columns:minmax(0,1fr) 300px;column-gap:22px;row-gap:12px;align-items:start;grid-template-areas:"h h" "a a" "d c" "m m"}
+  #ovMov .sheet.mov-pla>h3{grid-area:h;margin:0}
+  #ovMov .sheet.mov-pla>.acciones{grid-area:a;display:flex;gap:8px;justify-content:flex-start;padding-bottom:12px;border-bottom:1px solid var(--line)}
+  #ovMov .sheet.mov-pla>.acciones button{flex:0 0 auto;display:inline-flex;flex-direction:row;align-items:center;gap:6px;padding:8px 14px;min-height:0}
+  #ovMov .sheet.mov-pla>.acciones button svg{width:16px;height:16px}
+  #ovMov .sheet.mov-pla>#movDet{grid-area:d;margin:0}
+  #ovMov .sheet.mov-pla>#movCPs{grid-area:c;margin:0;align-self:stretch;display:flex;flex-direction:column;gap:10px;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--soft)}
+  #ovMov .sheet.mov-pla>#movCPs::before{content:"Comprobante de pago";font-size:.72rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+  #ovMov .sheet.mov-pla>#movCPs .cp-btn{width:100%}
+  #ovMov .sheet.mov-pla>.msg{grid-area:m;margin:0}
+  .pla-ancho{display:grid;gap:14px}
+  .pla-ancho .pa-cab{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--soft)}
+  .pla-ancho .pa-cab small{display:block;font-size:.72rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+  .pla-ancho .pa-nom{font-size:1.25rem;font-weight:800;line-height:1.2;overflow-wrap:anywhere}
+  .pla-ancho .pa-car{font-size:.85rem;color:var(--muted);margin-top:2px}
+  .pla-ancho .pa-tot{text-align:right;white-space:nowrap}
+  .pla-ancho .pa-tot b{font-size:1.6rem;font-weight:800}
+  .pla-ancho .pa-cols{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .pla-ancho .pa-caja{border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:grid;gap:2px;align-content:start}
+  .pla-ancho .pa-caja>small{font-size:.72rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+  .pla-ancho .pa-f{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px dashed var(--line);font-size:.9rem}
+  .pla-ancho .pa-f:last-child{border-bottom:0}
+  .pla-ancho .pa-f span:first-child{color:var(--muted);white-space:nowrap}
+  .pla-ancho .pa-f span:last-child{text-align:right;font-weight:600;overflow-wrap:anywhere}
+  .pla-ancho .pa-f.tot{border-top:1px solid var(--line);border-bottom:0;margin-top:4px;padding-top:10px;font-size:1rem}
+  .pla-ancho .pa-f.tot span{color:inherit;font-weight:800}
+  .pla-ancho .pa-dias{display:flex;gap:4px;margin:4px 0 6px}
+  .pla-ancho .pa-dias i{font-style:normal;flex:1;text-align:center;font-size:.72rem;font-weight:700;padding:5px 0;border-radius:8px;border:1px solid var(--line);color:var(--muted)}
+  .pla-ancho .pa-dias i.si{background:#1D9E75;border-color:#1D9E75;color:#fff}
+  </style>`);
+  const DL=["L","M","M","J","V","S","D"];
+  const fila=(k,v,cl)=>v===""||v==null?"":`<div class="pa-f${cl?" "+cl:""}"><span>${k}</span><span>${v}</span></div>`;
+  function pintar(r){
+    const s=document.querySelector("#ovMov .sheet");if(!s)return;
+    const h=s.querySelector("h3");if(h&&h.firstChild&&h.firstChild.nodeType===3)h.firstChild.nodeValue=(esPlanilla(r)?"Pago a trabajador ":"Movimiento ");
+    const ancho=esPlanilla(r)&&MQ.matches;s.classList.toggle("mov-pla",ancho);if(!ancho)return;
+    const t=(typeof listaTrab==="function"?listaTrab():[]).find(x=>String(x.dni)===String(r.ruc))||{};
+    const bono=+r.bono||0,hex=+r.horasExtra||0,des=+r.descuento||0,neto=+r.monto||0,sueldo=+r.sueldo||r2(neto-bono-hex+des);
+    const fF=iso=>iso?iso.split("-").reverse().join("/"):"";
+    const dias=/^[01]{7}$/.test(r.dias||"")?r.dias:"",nd=[...dias].filter(c=>c==="1").length;
+    const cargo=r.cargo||t.cargo||"";
+    const periodo=r.inicio&&r.fin?`${fF(r.inicio)} al ${fF(r.fin)}`:"";
+    $("movDet").innerHTML=`<div class="pla-ancho">
+      <div class="pa-cab"><div><small>Trabajador</small><div class="pa-nom">${esc(titulo(r.desc||"Sin nombre"))}</div>${cargo?`<div class="pa-car">${esc(titulo(cargo))}</div>`:""}</div>
+        <div class="pa-tot"><small>Pagado</small><b class="amtg out">− ${fmt(neto)}</b></div></div>
+      <div class="pa-cols">
+        <div class="pa-caja"><small>Datos</small>
+          ${fila("DNI",r.ruc?`<span class="num">${esc(r.ruc)}</span>`:"")}
+          ${fila("Obra",r.obra?esc(r.obra):"")}
+          ${fila("Fecha de pago",fechaCorta(r.fecha)+" "+r.fecha.slice(0,4))}
+          ${fila("Semana",periodo)}
+          ${fila("Registrado por",r.por?esc(titulo(r.por)):"—")}
+          ${fila("Registrado el",r.creado?`<span style="white-space:nowrap">${fechaHora12(r.creado)}</span>`:"")}
+        </div>
+        <div class="pa-caja"><small>Detalle del pago</small>
+          ${dias?`<div class="pa-dias">${DL.map((d,i)=>`<i class="${dias[i]==="1"?"si":""}" title="${dias[i]==="1"?"Trabajado y pagado":"No trabajó"}">${d}</i>`).join("")}</div>`:""}
+          ${fila(dias?`Jornal (${nd} ${nd===1?"día":"días"})`:"Jornal",fmt(sueldo))}
+          ${hex?fila("Horas extra","+ "+fmt(hex)):""}
+          ${bono?fila("Bonificación","+ "+fmt(bono)):""}
+          ${des?fila("Descuentos","− "+fmt(des)):""}
+          ${fila("Total pagado",fmt(neto),"tot")}
+        </div>
+      </div></div>`;
+  }
+  const orig=window.abrirMov;
+  if(typeof orig==="function"){window.abrirMov=function(id){const x=orig.apply(this,arguments);const r=rows.find(y=>String(y.id)===String(id));if(r&&!$("ovMov").hidden)pintar(r);return x};try{abrirMov=window.abrirMov}catch(e){}}
+  MQ.addEventListener("change",()=>{if(!$("ovMov").hidden&&movSel&&esPlanilla(movSel)){abrirMov(movSel.id)}});
 })();
 </script>
 </body>
