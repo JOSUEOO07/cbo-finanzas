@@ -8818,7 +8818,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-vernuevo]"
   // En la barra lateral van después de Obras (General, Finanzas, Obras, Comercial, Personal, Servicios, Documentos)
   if(nav)setTimeout(()=>{const docH=[...nav.querySelectorAll(".nav-g")].find(h=>h.textContent==="Documentos")||nav.querySelector('[data-s="config"]');
     ["Comercial","Personal","Servicios"].forEach(g=>{const h=document.createElement("p");h.className="nav-g";h.textContent=g;nav.insertBefore(h,docH);
-      if(g==="Comercial"){const b=document.createElement("button");b.dataset.s="visitas";b.innerHTML=ic('<path d="M3 17L17 3l4 4L7 21z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/>')+"Visita y medidas";b.onclick=()=>ir("visitas");b.hidden=secOculta("visitas");nav.insertBefore(b,docH)}
+      if(g==="Comercial"){const b=document.createElement("button");b.dataset.s="visitas";b.innerHTML=ic('<path d="M3 17L17 3l4 4L7 21z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/>')+"Metrados";b.onclick=()=>ir("visitas");b.hidden=secOculta("visitas");nav.insertBefore(b,docH)}
       Object.keys(DEF).filter(k=>DEF[k].grupo===g).forEach(k=>{const b=document.createElement("button");b.dataset.s="m-"+k;b.innerHTML=ic(DEF[k].ic)+DEF[k].n;b.onclick=()=>ir("m-"+k);b.hidden=secOculta("m-"+k);nav.insertBefore(b,docH)})});try{aplicarPermisos()}catch{}},0);
   window.__cboModsExtra=Object.keys(DEF).map(k=>["m-"+k,DEF[k].n,DEF[k].d,DEF[k].ic,"m-"+k]);
   const st={};Object.keys(DEF).forEach(k=>st[k]={q:"",f:""});
@@ -8948,7 +8948,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-vernuevo]"
   // Módulos: [id, nombre, detalle, ícono, sección a la que lleva, vista de control opcional]
   const MODS=[
     ["gano","¿Gano o pierdo?","Cómo va la empresa este mes",'<path d="M4 17a8 8 0 1 1 16 0"/><path d="M12 17l4-6"/><path d="M4 21h16"/>',"gano"],
-    ["visitas","Visita y medidas","Mide el local y saca el presupuesto",'<path d="M3 17L17 3l4 4L7 21z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/>',"visitas"],
+    ["visitas","Metrados","Mide el local y saca el presupuesto",'<path d="M3 17L17 3l4 4L7 21z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/>',"visitas"],
     ["finanzas","Finanzas","Ingresos, gastos y utilidad",I.fin,"movimientos"],
     ["sunat","Impuestos SUNAT","IGV, renta y vencimientos",I.sun,"sunat"],
     ["libros","Libros contables","Compras, ventas, diario y balances",'<path d="M4 5a2 2 0 0 1 2-2h14v16H6a2 2 0 0 0-2 2z"/><path d="M20 19v2H6M9 7h7M9 11h7"/>',"libros"],
@@ -10927,7 +10927,7 @@ async function visCrear(){visYa();const v=visDe(visId),T=visTotal(v);if(!(T.tot>
   // Los precios usados quedan fijos en esta visita: si mañana cambian, este presupuesto no
   const pr={};T.L.forEach(x=>{if(x.p)pr[x.k]=x.p});visGuardar("tarifas",Object.assign({},T.c,{pr,ts:Date.now()}));visCambio(y=>{y.pid=p.id;y.lista=1});visYa();toast(mod?"Presupuesto actualizado":"Presupuesto creado");visPintar()}
 (function(){
-  const el=$("visApp");if(!el)return;TITULOS.visitas="Visita y medidas";SECC_PERM.push("visitas");SECC_NOM.visitas="Visita y medidas";
+  const el=$("visApp");if(!el)return;TITULOS.visitas="Metrados";SECC_PERM.push("visitas");SECC_NOM.visitas="Metrados";
   const amb=(v,id)=>(v.amb||[]).find(a=>a.id===id),art=id=>[...el.querySelectorAll("[data-amb]")].find(x=>x.dataset.amb===id),verAmb=id=>{visAmb=id;visPintar();const x=art(id);if(x)x.scrollIntoView({block:"start"})};
   const cot=f=>{const c=visCopia(visCot(visId));f(c);c.ts=Date.now();visGuardar("tarifas",c)};
   // Precio que se está escribiendo: se ve al instante y se guarda al parar
@@ -11310,6 +11310,153 @@ async function pptSale(b,que){
   </style>`);
   // Las pestañas, el total y la lupa quedan a la vista al bajar, justo debajo de la cabecera
   const alto=()=>{const b=document.querySelector(".bar");if(b)el.style.setProperty("--ppt-top",b.offsetHeight-1+"px")};new ResizeObserver(alto).observe(document.querySelector(".bar"));alto();
+})();
+/* ===== v156: wincha láser Bosch (GLM 50-27 CG) por Bluetooth en Visita y medidas =====
+   Primera opción para anotar medidas; el teclado de números sigue igual al lado.
+   Se conecta una vez eligiéndola de la lista (regla de Chrome) y después se reconecta sola al prenderla.
+   La forma de leer la medida viene de otros modelos Bosch: sin comprobar en la GLM 50-27 CG; el detalle técnico se puede copiar. */
+(function(){
+  const SVC="02a6c0d0-0451-4000-b000-fb3210111989",CH="02a6c0d1-0451-4000-b000-fb3210111989";
+  const EXTRA=[SVC,"0000180a-0000-1000-8000-00805f9b34fb","0000180f-0000-1000-8000-00805f9b34fb","00005301-0000-0041-5253-534f46540000"];
+  const RK="cbo-wincha",W={est:"no",nom:"",dev:null,log:[],ult:null,datos:0};window.cboWincha=W;
+  const sim=()=>window.__winchaSim||null;
+  const hay=()=>!!(sim()||(navigator.bluetooth&&window.isSecureContext));
+  const rec=()=>leerLS(RK,null);
+  const anota=t=>{W.log.push(new Date().toLocaleTimeString("es-PE")+"  "+t);if(W.log.length>200)W.log.shift()};
+  const IC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2.5" width="10" height="19" rx="2.5"/><rect x="7.5" y="5" width="5" height="4" rx=".8"/><circle cx="10" cy="14.5" r="2"/><path d="M15 6h6" stroke-dasharray="1.4 1.8"/></svg>';
+  const OK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7"/></svg>';
+  // ---------- Qué casillas reciben la medida ----------
+  const zona=i=>i&&i.closest&&i.closest("#plaV,#visApp");
+  const etq=i=>{const l=i.closest("label");return ((l?l.textContent:"")+" "+(i.getAttribute("aria-label")||"")).replace(/\s+/g," ").trim()};
+  const esMed=i=>{if(!i||i.tagName!=="INPUT"||!zona(i)||i.disabled||i.readOnly)return false;if((i.dataset.teclIm||i.getAttribute("inputmode"))!=="decimal")return false;
+    if(i.dataset.pi)return true;if(i.dataset.vn)return /^(l|a|h|per)$/.test(i.dataset.vn);const t=etq(i);return /\((m|cm)\)|metros/i.test(t)&&!/m²|%|S\//.test(t)};
+  const enCm=i=>/\(cm\)/i.test(etq(i));
+  const nombre=i=>{if(i.dataset.pi==="alto"||i.dataset.vn==="h")return "el alto";const t=(i.getAttribute("aria-label")||etq(i)).replace(/\((m|cm)\)|metros/gi,"").replace(/^¿Cuánto mide (el |la )?/i,"").replace(/[¿?]/g,"").trim();
+    return t?(/^(lado|diagonal)/i.test(t)?"el ":"")+t.charAt(0).toLowerCase()+t.slice(1):"la medida"};
+  W.unidad=()=>{const a=document.activeElement;return esMed(a)?(enCm(a)?"cm":"m"):""};
+  // ---------- Línea de ayuda debajo de la casilla (nunca encima del dibujo) ----------
+  let msg=null,msgT=0;
+  function pista(){document.querySelectorAll(".wn-plh").forEach(x=>x.remove());const a=document.activeElement;if(W.est==="no"||W.est==="busca"||!esMed(a))return;
+    const base=a.closest(".pla-gr,.pla-dos,.vis-tres,label")||a,m=msg&&Date.now()<msgT?msg:null,cl=m?"ok":W.est==="vuelve"?"al":"";
+    base.insertAdjacentHTML("afterend",`<p class="wn-plh ${cl}" role="status">${m?OK:IC}<span>${m||(W.est==="vuelve"?"Wincha desconectada: se reconecta sola. Puedes escribir.":"Dispara la wincha o escribe con el teclado")}</span></p>`)}
+  document.addEventListener("focusin",()=>setTimeout(pista,0));document.addEventListener("focusout",()=>setTimeout(pista,90));
+  // ---------- Tarjeta de la wincha en la visita y botón en el plano ----------
+  function tarjeta(){const r=rec(),e=W.est,nom=W.nom||(r&&r.nom)||"";
+    const sub=e==="si"?"Conectada, lista para medir":e==="busca"?"Conectando…":e==="vuelve"?"Desconectada: se conecta sola al prenderla":r?(autoPosible()?"Prende la wincha y se conecta sola":"Toca «Conectar» para usarla"):"Conéctala una vez y las medidas entran solas";
+    return `<section class="panel wn-card ${e}" data-wncard><span class="wn-ic">${IC}</span><div class="wn-tx"><b>Wincha láser</b><span><i></i>${sub}</span>${nom&&e!=="no"?`<small class="wn-mod">${esc(nom)}</small>`:""}</div>
+      <button type="button" class="${e==="no"?"btn":"btn2"}" data-wn ${e==="busca"?"disabled":""}>${e==="no"?"Conectar":"Opciones"}</button></section>`}
+  function ponUI(){if(!hay())return;
+    const top=document.querySelector("#visApp .vis-top");if(top){const o=document.querySelector("#visApp [data-wncard]"),h=tarjeta();if(!o)top.insertAdjacentHTML("afterend",h);else if(o.outerHTML!==h)o.outerHTML=h}
+    const hd=document.querySelector("#plaV header");if(hd){const o=hd.querySelector("[data-wn]"),h=`<button type="button" class="x wn-hb ${W.est}" data-wn aria-label="Wincha láser: ${W.est==="si"?"conectada":W.est==="vuelve"?"desconectada":"sin conectar"}">${IC}</button>`;
+      if(!o){const g=hd.querySelector('[data-pl="giro"]');if(g)g.insertAdjacentHTML("beforebegin",h);else hd.insertAdjacentHTML("beforeend",h)}else if(o.outerHTML!==h)o.outerHTML=h}
+    pista();if(!$("ovWn").hidden)hoja()}
+  const vp=visPintar;visPintar=function(){const r=vp.apply(this,arguments);try{ponUI()}catch(e){console.warn(e)}return r};
+  const pp=plaPintar;plaPintar=function(){const r=pp.apply(this,arguments);try{ponUI()}catch(e){console.warn(e)}return r};
+  const set=e=>{W.est=e;ponUI()};
+  // ---------- Hoja «Conectar la wincha» ----------
+  document.body.insertAdjacentHTML("beforeend",`<div class="overlay" id="ovWn" hidden><div class="sheet wn-hoja" id="wnHoja"></div></div>`);
+  let vista="prep",cuenta=0;
+  const pasos=`<ol class="wn-pasos"><li><span>Prende la <b>wincha</b> y activa su <b>Bluetooth</b>.</span><small>En su pantalla debe verse el símbolo de Bluetooth.</small></li><li><span>En el celular, prende el <b>Bluetooth</b> y la <b>Ubicación</b>.</span><small>Android las pide para buscar aparatos.</small></li><li><span>Cierra la app <b>MeasureOn</b> de Bosch.</span><small>La wincha se conecta a un solo aparato a la vez.</small></li></ol>`;
+  function hoja(){const h=$("wnHoja"),r=rec(),cab=t=>`<h3>${t} <button type="button" class="x" data-wnx aria-label="Cerrar">✕</button></h3>`;let c="";
+    if(vista==="prep")c=cab("Conectar la wincha")+pasos+`<p class="wn-nota">Se hace una sola vez. Después, al prender la wincha con la app abierta, se conecta sola.</p><button type="button" class="btn" data-wna="buscar">Buscar mi wincha</button>${sim()?"":`<button type="button" class="btnlink" data-wna="todos">¿No aparece? Ver todos los aparatos</button>`}`;
+    else if(vista==="elige"){const L=window.__wnLista||[];c=cab("Elige tu wincha")+`<p class="wn-nota">Así te la muestra Chrome la primera vez.</p>${L.length?`<div class="wn-lista">${L.map((d,i)=>`<button type="button" data-wnd="${i}">${IC}<span><b>${esc(d.nombre)}</b><small>Bluetooth · cerca</small></span></button>`).join("")}</div>`:`<div class="wn-vacio"><b>No aparece ninguna wincha</b><small>Revisa que esté prendida y con el Bluetooth activo.</small></div><button type="button" class="btn2" data-wna="buscar">Buscar otra vez</button>`}`}
+    else if(vista==="busca")c=cab("Conectar la wincha")+`<div class="wn-espera"><i></i><b>Conectando con ${esc(W.nom||"la wincha")}…</b><small>No la apagues.</small></div>`;
+    else if(vista==="error")c=cab("No se pudo conectar")+`<p class="wn-nota mal">${esc(W.err||"No se encontró la wincha.")}</p>`+pasos+`<button type="button" class="btn" data-wna="buscar">Intentar otra vez</button>`;
+    else{const u=W.ult;c=cab(vista==="prueba"?"Wincha conectada":"Wincha láser")+`<div class="wn-est ${W.est}"><i></i><span><b>${W.est==="si"?"Conectada":W.est==="vuelve"?"Desconectada · se reconecta sola":"Sin conectar"}</b><small>${esc(W.nom||(r&&r.nom)||"")}</small></span></div>
+      <div class="wn-prueba ${u&&cuenta?"llego":""}"><small>${cuenta?"Medida de prueba":"Haz una medida de prueba"}</small><b>${u?visF(u)+"<span> m</span>":"—"}</b><p>${cuenta?"Llegó bien. Revisa que sea igual a la pantalla de la wincha.":W.datos?"La wincha envió datos que la app aún no entiende. Toca «Copiar detalle» y envíaselo a Claude.":"Dispara la wincha una vez."}</p></div>
+      <button type="button" class="btn" data-wnx>${vista==="prueba"?"Listo, a medir":"Cerrar"}</button>
+      <div class="wn-sec">${W.est==="no"?`<button type="button" class="btn2" data-wna="buscar">Conectar</button>`:`<button type="button" class="btn2" data-wna="desc">Desconectar</button>`}<button type="button" class="btn2" data-wna="olvidar">Olvidar esta wincha</button></div>
+      <details class="wn-det"><summary>Detalle técnico</summary><pre>${esc(W.log.slice(-60).join("\n")||"Sin datos todavía")}</pre><button type="button" class="btnlink" data-wna="copiar">Copiar detalle</button></details>`}
+    h.innerHTML=c}
+  const abrir=v=>{vista=v;cuenta=0;try{const f=document.activeElement;if(f&&f!==document.body&&f.blur)f.blur()}catch(e){}hoja();abrirOv("ovWn")};
+  document.addEventListener("click",async e=>{
+    const b=e.target.closest("[data-wn]");if(b){e.preventDefault();e.stopPropagation();abrir(W.est==="no"?"prep":"opc");return}
+    if(!e.target.closest("#ovWn"))return;
+    if(e.target.closest("[data-wnx]")){cerrarOv("ovWn");return}
+    const d=e.target.closest("[data-wnd]");if(d){const x=(window.__wnLista||[])[+d.dataset.wnd];if(x)elegida(x);return}
+    const a=e.target.closest("[data-wna]");if(!a)return;const k=a.dataset.wna;
+    if(k==="buscar"||k==="todos")buscar(k==="todos");
+    else if(k==="desc"){desconectar();hoja()}
+    else if(k==="olvidar"){if(await cboConfirmar("La app dejará de conectarse sola a esta wincha. Para usarla otra vez tendrás que buscarla.",{titulo:"Olvidar la wincha",si:"Olvidar",no:"Cancelar"})){desconectar();try{localStorage.removeItem(RK)}catch(x){}W.nom="";cerrarOv("ovWn");ponUI();toast("Wincha olvidada")}}
+    else if(k==="copiar"){const t="WINCHA CBO\n"+(navigator.userAgent||"")+"\n"+W.log.join("\n");try{await navigator.clipboard.writeText(t);toast("Detalle copiado. Pégalo en el chat")}catch(x){toast("No se pudo copiar: toma una captura")}}},true);
+  // ---------- Conexión ----------
+  async function buscar(todos){W.err="";
+    if(sim()){const L=await sim().buscar();window.__wnLista=L;vista="elige";hoja();return}
+    try{const dev=await navigator.bluetooth.requestDevice(todos?{acceptAllDevices:true,optionalServices:EXTRA}:{filters:[{namePrefix:"GLM"},{namePrefix:"Bosch"},{services:[SVC]}],optionalServices:EXTRA});await elegida({dev,nombre:dev.name||"Bosch"})}
+    catch(e){anota("Buscar: "+e.name+" · "+e.message);if(e.name==="NotFoundError"){vista="prep";hoja();return}
+      W.err=e.name==="SecurityError"||e.name==="NotAllowedError"?"Chrome no dio permiso para usar Bluetooth. Revisa los permisos de Chrome y que la Ubicación esté prendida.":"No se pudo conectar: "+e.message;vista="error";hoja()}}
+  async function elegida(x){W.nom=x.nombre;vista="busca";set("busca");
+    try{if(sim())await sim().conectar();else{W.dev=x.dev;W.dev.addEventListener("gattserverdisconnected",perdida);await enlazar()}
+      guardarLS(RK,{nom:W.nom,id:W.dev?W.dev.id:"sim"});anota("Conectada: "+W.nom);vista="prueba";cuenta=0;W.ult=null;set("si")}
+    catch(e){anota("Conectar: "+e.name+" · "+e.message);W.err="No se pudo conectar con la wincha. Acércala y revisa que su Bluetooth esté activo.";vista="error";set("no")}}
+  async function enlazar(){const srv=await W.dev.gatt.connect();let ss=[];try{ss=await srv.getPrimaryServices()}catch(e){anota("Servicios: "+e.message)}
+    anota("Servicios: "+(ss.map(s=>s.uuid).join(", ")||"ninguno"));let n=0;
+    for(const s of ss){let cs=[];try{cs=await s.getCharacteristics()}catch(e){continue}
+      for(const c of cs){const p=c.properties;anota("  "+c.uuid+" ["+["read","write","writeWithoutResponse","notify","indicate"].filter(k=>p[k]).join("/")+"]");
+        if(p.notify||p.indicate){try{c.addEventListener("characteristicvaluechanged",ev=>leer(c.uuid,ev.target.value));await c.startNotifications();n++}catch(e){anota("    no escucha: "+e.message)}}}}
+    try{const c=await (await srv.getPrimaryService(SVC)).getCharacteristic(CH);await c.writeValue(new Uint8Array([0xC0,0x55,0x02,0x01,0x00,0x1A]));anota("→ pedido de envío automático")}catch(e){anota("Servicio Bosch conocido: "+e.message)}
+    if(!n)throw new Error("La wincha no ofrece por dónde enviar medidas")}
+  function leer(u,dv){W.datos++;const b=new Uint8Array(dv.buffer,dv.byteOffset,dv.byteLength);anota("← "+u.slice(0,8)+": "+[...b].map(x=>x.toString(16).padStart(2,"0")).join(" "));
+    if(b.length>=11&&b[0]===0xC0&&b[1]===0x55&&b[2]===0x10&&b[3]===0x06){const m=dv.getFloat32(7,true);if(m>0&&m<300)return recibe(m)}
+    if(vista==="prueba"&&!$("ovWn").hidden)hoja()}
+  function perdida(){if(W.est==="no")return;anota("Se desconectó");set("vuelve");if(sim())return;let n=0;
+    const otra=async()=>{if(W.est!=="vuelve"||!W.dev)return;try{await enlazar();anota("Reconectó sola");set("si")}catch(e){n++;setTimeout(otra,Math.min(20000,1500*n))}};setTimeout(otra,1200)}
+  function desconectar(){const d=W.dev;W.dev=null;set("no");try{if(sim())sim().desconectar();else if(d&&d.gatt.connected)d.gatt.disconnect()}catch(e){}anota("Desconectada a pedido")}
+  const autoPosible=()=>!!(sim()||(navigator.bluetooth&&navigator.bluetooth.getDevices));
+  // Se conecta sola: al entrar a Visita y medidas, al volver a la app o al prender la wincha
+  let autoYa=0;
+  async function auto(){const r=rec();if(!r||W.est!=="no"||!hay()||Date.now()-autoYa<4000)return;autoYa=Date.now();
+    if(sim()){if(!sim().prendida)return;W.nom=r.nom;set("busca");try{await sim().conectar();set("si");toast("Wincha conectada")}catch(e){set("no")}return}
+    if(!navigator.bluetooth.getDevices)return;
+    try{const d=(await navigator.bluetooth.getDevices()).find(x=>x.id===r.id);if(!d)return;W.dev=d;W.nom=d.name||r.nom;d.addEventListener("gattserverdisconnected",perdida);
+      const intenta=async()=>{if(W.est==="si")return;try{set("busca");await enlazar();set("si");toast("Wincha conectada")}catch(e){set("no")}};
+      if(d.watchAdvertisements){d.addEventListener("advertisementreceived",intenta,{once:true});try{await d.watchAdvertisements()}catch(e){await intenta()}}else await intenta()}catch(e){anota("Auto: "+e.message)}}
+  const irW=ir;ir=function(s){const r=irW.apply(this,arguments);if(s==="visitas")setTimeout(auto,300);return r};
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden&&typeof seccion!=="undefined"&&seccion==="visitas")auto()});
+  if(sim())sim().app={recibe:m=>recibe(m),pierde:()=>perdida(),prende:()=>{if(W.est==="vuelve"){set("si");toast("Wincha conectada otra vez")}else{autoYa=0;auto()}}};
+  // ---------- Llega una medida (metros): entra en la casilla elegida y pasa a la siguiente ----------
+  let uR=0,uV=-1;
+  function recibe(m){const ah=Date.now();if(Math.abs(m-uV)<1e-4&&ah-uR<700)return;uR=ah;uV=m;W.ult=m;anota("Medida: "+m.toFixed(3)+" m");
+    if(!$("ovWn").hidden){cuenta++;hoja();try{navigator.vibrate&&navigator.vibrate(15)}catch(e){}return}
+    const i=document.activeElement;if(!esMed(i)){toast(`${visF(m)} m · toca primero la casilla donde va la medida`);return}
+    const cm=enCm(i),v=cm?String(Math.round(m*1000)/10):m.toFixed(2),n=nombre(i);
+    i.value=v;i.dispatchEvent(new Event("input",{bubbles:true}));i.dispatchEvent(new Event("change",{bubbles:true}));
+    try{navigator.vibrate&&navigator.vibrate(15)}catch(e){}i.classList.remove("wn-ok");void i.offsetWidth;i.classList.add("wn-ok");
+    msg=`${v} ${cm?"cm":"m"} en ${esc(n)}`;msgT=Date.now()+1500;pista();setTimeout(()=>{avanza(i);setTimeout(pista,30)},420);setTimeout(pista,1550)}
+  function avanza(i){if(!i.isConnected||document.activeElement!==i)return;
+    if(i.closest("#plaV")&&plaP==="lad"&&/^([LD]\d+|alto)$/.test(i.dataset.pi||"")){const a=plaA();if(a&&plaLi<plaSec(a).length-1){plaLi++;plaPintar();plaFoco()}return}
+    const caja=i.closest(".pla-dos,.vis-amb,#plaV,#visApp"),L=[...caja.querySelectorAll("input")].filter(x=>esMed(x)&&x.getClientRects().length),k=L.indexOf(i);if(L[k+1])L[k+1].focus()}
+  document.head.insertAdjacentHTML("beforeend",`<style id="winchaCss">
+  .wn-card{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;padding:12px 14px}
+  .wn-ic{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:color-mix(in srgb,var(--brand-2) 16%,transparent);color:var(--brand-2)}.wn-ic svg{width:24px;height:24px}
+  .wn-tx{display:grid;gap:2px;min-width:0}.wn-tx b{font:700 .98rem/1.2 var(--display)}.wn-mod{font-size:.75rem;color:var(--muted);opacity:.8}
+  .wn-tx>span{display:flex;align-items:center;gap:7px;font-size:.82rem;color:var(--muted);line-height:1.3}.wn-tx>span i{width:8px;height:8px;border-radius:50%;flex:none;background:var(--muted)}
+  .wn-card.si .wn-tx>span i,.wn-est.si i{background:#4ade80;box-shadow:0 0 0 3px rgba(74,222,128,.22)}.wn-card.busca .wn-tx>span i,.wn-card.vuelve .wn-tx>span i,.wn-est.vuelve i{background:#f59e0b}
+  .wn-card .btn,.wn-card .btn2{padding:10px 14px;white-space:nowrap}
+  #plaV header .wn-hb{position:relative}#plaV header .wn-hb svg{width:22px;height:22px}
+  #plaV header .wn-hb.si::after,#plaV header .wn-hb.vuelve::after{content:"";position:absolute;top:7px;right:7px;width:8px;height:8px;border-radius:50%;background:#4ade80;box-shadow:0 0 0 2px var(--surface)}#plaV header .wn-hb.vuelve::after{background:#f59e0b}
+  .wn-plh{display:flex;align-items:center;gap:6px;margin:6px 0 0;font:600 .8rem/1.25 var(--display,inherit);color:var(--brand-2);grid-column:1/-1}.wn-plh svg{width:16px;height:16px;flex:none}
+  .wn-plh.ok{color:#4ade80}.wn-plh.al{color:#f59e0b}
+  .wn-ok{animation:wnOk .7s cubic-bezier(.23,1,.32,1)}@keyframes wnOk{from{box-shadow:0 0 0 3px #4ade80}to{box-shadow:0 0 0 12px rgba(74,222,128,0)}}
+  .wn-hoja .wn-pasos{margin:0;padding:0;list-style:none;display:grid;gap:12px;counter-reset:p}
+  .wn-pasos li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:4px 10px;counter-increment:p;font-size:.93rem;line-height:1.35}
+  .wn-pasos li::before{content:counter(p);grid-row:1/3;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--brand-2) 18%,transparent);color:var(--brand-2);font:700 .85rem var(--display)}
+  .wn-pasos li>span,.wn-pasos small{grid-column:2}.wn-pasos small{color:var(--muted);font-size:.8rem}
+  .wn-nota{margin:0;font-size:.85rem;color:var(--muted);line-height:1.4}.wn-nota.mal{color:#f87171;font-weight:600}
+  .wn-lista{display:grid;gap:8px}.wn-lista button{display:flex;align-items:center;gap:12px;text-align:left;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+  .wn-lista svg{width:26px;height:26px;color:var(--brand-2);flex:none}.wn-lista span{display:grid}.wn-lista small{color:var(--muted);font-size:.78rem}
+  .wn-vacio{display:grid;gap:2px;padding:14px;border-radius:14px;background:color-mix(in srgb,#f59e0b 12%,transparent)}.wn-vacio small{color:var(--muted)}
+  .wn-espera{display:grid;justify-items:center;gap:6px;padding:18px 0;text-align:center}.wn-espera small{color:var(--muted)}
+  .wn-espera i{width:30px;height:30px;border-radius:50%;border:3px solid color-mix(in srgb,var(--brand-2) 25%,transparent);border-top-color:var(--brand-2);animation:wnGira .8s linear infinite}@keyframes wnGira{to{transform:rotate(1turn)}}
+  .wn-est{display:flex;align-items:center;gap:10px}.wn-est i{width:10px;height:10px;border-radius:50%;background:var(--muted);flex:none}.wn-est span{display:grid}.wn-est small{color:var(--muted);font-size:.8rem}
+  .wn-prueba{display:grid;justify-items:center;text-align:center;gap:2px;padding:16px;border-radius:16px;background:var(--bg);border:1px solid var(--line)}
+  .wn-prueba small{color:var(--muted);font-size:.8rem}.wn-prueba b{font:700 2.6rem/1.1 var(--display);font-variant-numeric:tabular-nums}.wn-prueba b span{font-size:1.1rem;color:var(--muted)}
+  .wn-prueba p{margin:4px 0 0;font-size:.85rem;color:var(--muted)}.wn-prueba.llego{border-color:rgba(74,222,128,.55)}.wn-prueba.llego p{color:#4ade80}
+  .wn-sec{display:grid;grid-template-columns:1fr 1fr;gap:8px}.wn-sec .btn2{padding:10px 8px;font-size:.88rem}
+  .wn-det summary{cursor:pointer;color:var(--muted);font-size:.84rem}.wn-det pre{max-height:180px;overflow:auto;margin:8px 0;padding:10px;border-radius:10px;background:var(--bg);border:1px solid var(--line);font:11px/1.45 ui-monospace,Consolas,monospace;white-space:pre-wrap;word-break:break-all}
+  @media (prefers-reduced-motion:reduce){.wn-ok{animation:none;outline:2px solid #4ade80}.wn-espera i{animation-duration:2.4s}}
+  </style>`);
+  setTimeout(()=>{try{ponUI()}catch(e){}},0);
 })();
 </script>
 </body>
