@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0B0D10">
+<title>Prueba de la wincha · CBO</title>
+<style>
+  :root{--bg:#0B0D10;--surface:#14181D;--line:#262C33;--ink:#EEF2F5;--muted:#93A0AC;--brand-2:#5FD3A6;--ok:#4ADE80;--al:#F59E0B;--mal:#F87171}
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+  main{max-width:520px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top,0px)) 16px calc(28px + env(safe-area-inset-bottom,0px));display:grid;gap:14px}
+  header{display:flex;align-items:center;gap:12px}
+  header img{width:40px;height:40px;object-fit:contain}
+  header b{display:block;font-size:1.15rem;line-height:1.2}
+  header small{color:var(--muted);font-size:.82rem}
+  .panel{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px}
+  h2{margin:0 0 10px;font-size:1rem}
+  ol.pasos{margin:0;padding:0;list-style:none;display:grid;gap:12px;counter-reset:p}
+  ol.pasos li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:2px 10px;counter-increment:p;font-size:.95rem}
+  ol.pasos li::before{content:counter(p);grid-row:1/3;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:rgba(95,211,166,.18);color:var(--brand-2);font-weight:700;font-size:.85rem}
+  ol.pasos li>span,ol.pasos small{grid-column:2}
+  ol.pasos small{color:var(--muted);font-size:.82rem}
+  .estado{display:flex;align-items:center;gap:10px;font-weight:600}
+  .estado i{width:10px;height:10px;border-radius:50%;background:var(--muted);flex:none}
+  .estado.si i{background:var(--ok);box-shadow:0 0 0 4px rgba(74,222,128,.22)}
+  .estado.busca i,.estado.vuelve i{background:var(--al)}
+  .estado.mal i{background:var(--mal)}
+  .estado small{display:block;font-weight:500;color:var(--muted);font-size:.82rem}
+  button{font:inherit;cursor:pointer;touch-action:manipulation}
+  .btn{width:100%;border:0;border-radius:14px;padding:15px 16px;font-weight:700;font-size:1.02rem;background:var(--brand-2);color:#06261A;transition:transform .12s cubic-bezier(.23,1,.32,1)}
+  .btn:active{transform:scale(.98)}
+  .btn[disabled]{opacity:.5}
+  .btn2{width:100%;border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:14px;padding:13px 16px;font-weight:600}
+  .link{border:0;background:none;color:var(--brand-2);font-weight:600;padding:8px 0;font-size:.9rem}
+  .acc{display:grid;gap:10px;margin-top:14px}
+  .medida{text-align:center;padding:22px 16px}
+  .medida small{color:var(--muted);font-size:.85rem}
+  .medida b{display:block;font-size:3.4rem;line-height:1.05;font-variant-numeric:tabular-nums;letter-spacing:-.02em;margin:6px 0 2px}
+  .medida b span{font-size:1.3rem;color:var(--muted);margin-left:6px;letter-spacing:0}
+  .medida.llego b{animation:llega .6s cubic-bezier(.23,1,.32,1)}
+  @keyframes llega{from{color:var(--ok);transform:scale(1.06)}}
+  .medida p{margin:6px 0 0;font-size:.9rem;color:var(--muted)}
+  ul.chk{margin:0;padding:0;list-style:none;display:grid;gap:8px}
+  ul.chk li{display:grid;grid-template-columns:20px minmax(0,1fr);gap:2px 10px;font-size:.92rem}
+  ul.chk li::before{content:"";grid-row:1/3;width:20px;height:20px;border-radius:50%;margin-top:1px;border:2px solid var(--line);box-sizing:border-box}
+  ul.chk li.si::before{border:0;background:var(--ok) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5 10.5l3.2 3.2L15 7' fill='none' stroke='%2306261A' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/100%}
+  ul.chk li.no::before{border:0;background:var(--mal) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M6.5 6.5l7 7M13.5 6.5l-7 7' fill='none' stroke='%23300' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E") center/100%}
+  ul.chk li.esp::before{border-color:var(--al)}
+  ul.chk li>span,ul.chk small{grid-column:2}
+  ul.chk small{color:var(--muted);font-size:.8rem}
+  details summary{cursor:pointer;color:var(--muted);font-size:.88rem;padding:4px 0}
+  pre{margin:8px 0 0;max-height:260px;overflow:auto;background:#07090C;border:1px solid var(--line);border-radius:12px;padding:10px;font:12px/1.45 ui-monospace,Consolas,monospace;color:#C9D4DD;white-space:pre-wrap;word-break:break-all}
+  .aviso{display:none;border-radius:14px;padding:12px 14px;font-size:.92rem;background:rgba(248,113,113,.14);border:1px solid rgba(248,113,113,.4)}
+  .aviso.al{background:rgba(245,158,11,.14);border-color:rgba(245,158,11,.4)}
+  .aviso.ver{display:block}
+  .pie{color:var(--muted);font-size:.8rem;text-align:center}
+  @media (prefers-reduced-motion:reduce){.medida.llego b{animation:none}.btn{transition:none}}
+</style>
+</head>
+<body>
+<main>
+  <header><img src="logo-blanco.png" alt=""><div><b>Prueba de la wincha</b><small>CBO · Bosch GLM 50-27 CG</small></div></header>
+
+  <section class="panel">
+    <h2>Antes de conectar</h2>
+    <ol class="pasos">
+      <li><span>Prende la <b>wincha</b> y activa su <b>Bluetooth</b>.</span><small>En su pantalla debe verse el símbolo de Bluetooth.</small></li>
+      <li><span>En el celular, prende el <b>Bluetooth</b> y la <b>Ubicación</b>.</span><small>Android las pide para buscar aparatos.</small></li>
+      <li><span>Cierra la app <b>MeasureOn</b> de Bosch.</span><small>La wincha se conecta a un solo aparato a la vez.</small></li>
+    </ol>
+  </section>
+
+  <div class="aviso" id="aviso" role="alert"></div>
+
+  <section class="panel">
+    <div class="estado" id="estado"><i></i><span>Sin conectar<small>Toca el botón y elige tu wincha de la lista</small></span></div>
+    <div class="acc">
+      <button type="button" class="btn" id="conectar">Conectar wincha</button>
+      <button type="button" class="link" id="todos">¿No aparece en la lista? Ver todos los aparatos</button>
+    </div>
+  </section>
+
+  <section class="panel medida" id="medida" aria-live="polite">
+    <small>Última medida</small>
+    <b id="valor">—<span>m</span></b>
+    <p id="cuenta">Conecta la wincha y mide algo, por ejemplo una pared.</p>
+  </section>
+
+  <section class="panel">
+    <h2>Resultado de la prueba</h2>
+    <ul class="chk" id="chk">
+      <li data-k="bt"><span>Este celular puede usar Bluetooth desde Chrome</span></li>
+      <li data-k="hallada"><span>Se encontró la wincha</span></li>
+      <li data-k="conectada"><span>Se conectó</span></li>
+      <li data-k="datos"><span>Llegaron datos al medir</span></li>
+      <li data-k="medida"><span>La app entendió la medida</span></li>
+      <li data-k="recuerda"><span>Chrome la recuerda para conectarse sola</span><small>Se revisa después de conectar</small></li>
+    </ul>
+    <div class="acc"><button type="button" class="btn2" id="copiar">Copiar resultado para enviarlo</button></div>
+    <details><summary>Detalle técnico</summary><pre id="log"></pre></details>
+  </section>
+
+  <p class="pie">Página de prueba. No guarda nada ni toca tus datos de CBO.</p>
+</main>
+<script>
+(function(){
+  const $=id=>document.getElementById(id);
+  // Servicio Bosch conocido de otros modelos GLM (sin comprobar en la GLM 50-27 CG: para eso es esta prueba)
+  const SVC="02a6c0d0-0451-4000-b000-fb3210111989",CH="02a6c0d1-0451-4000-b000-fb3210111989";
+  const EXTRA=[SVC,"0000180a-0000-1000-8000-00805f9b34fb","0000180f-0000-1000-8000-00805f9b34fb","00005301-0000-0041-5253-534f46540000"];
+  let dev=null,n=0,nd=0,manual=false;const t0=Date.now();
+  const L=[];const log=t=>{L.push(((Date.now()-t0)/1000).toFixed(1).padStart(6)+"s  "+t);if(L.length>300)L.shift();$("log").textContent=L.join("\n")};
+  const hex=dv=>[...new Uint8Array(dv.buffer,dv.byteOffset,dv.byteLength)].map(x=>x.toString(16).padStart(2,"0")).join(" ");
+  const marca=(k,v,txt)=>{const li=document.querySelector(`#chk [data-k="${k}"]`);if(!li)return;li.className=v===true?"si":v===false?"no":v==="esp"?"esp":"";
+    if(txt!==undefined){const s=li.querySelector("small");if(s)s.textContent=txt;else{const e=document.createElement("small");e.textContent=txt;li.append(e)}}};
+  const estado=(c,t,s)=>{const e=$("estado");e.className="estado "+c;e.innerHTML="<i></i><span></span>";const sp=e.querySelector("span");sp.textContent=t;const sm=document.createElement("small");sm.textContent=s;sp.append(sm)};
+  const aviso=(t,c)=>{const a=$("aviso");a.className="aviso ver "+(c||"");a.textContent=t};
+  const sinAviso=()=>{$("aviso").className="aviso"};
+
+  const hayBT=!!(navigator.bluetooth&&window.isSecureContext);
+  marca("bt",hayBT);log("Navegador: "+navigator.userAgent);
+  if(!hayBT){aviso("Este navegador no puede usar Bluetooth desde una página. Ábrela en Chrome, en un celular Android.");$("conectar").disabled=true;$("todos").hidden=true}
+  else if(navigator.bluetooth.getAvailability)navigator.bluetooth.getAvailability().then(a=>{log("Bluetooth del celular: "+(a?"prendido":"apagado o sin permiso"));if(!a)aviso("El Bluetooth del celular parece apagado. Préndelo y vuelve a intentar.","al")}).catch(()=>{});
+
+  function mostrar(m){n++;const c=$("medida");$("valor").innerHTML=m.toFixed(3)+"<span>m</span>";c.classList.remove("llego");void c.offsetWidth;c.classList.add("llego");
+    $("cuenta").textContent=`${n} ${n===1?"medida recibida":"medidas recibidas"}. Compárala con la pantalla de la wincha.`;marca("medida",true,"Debe ser igual a la de la wincha");try{navigator.vibrate&&navigator.vibrate(15)}catch(e){}}
+  let ultV=-1,ultT=0;
+  function leer(uuid,dv){nd++;marca("datos",true,`${nd} ${nd===1?"mensaje":"mensajes"} de la wincha`);log("← "+uuid.slice(0,8)+": "+hex(dv));
+    const b=new Uint8Array(dv.buffer,dv.byteOffset,dv.byteLength);
+    // Forma conocida de otros modelos Bosch: C0 55 10 06 … y la medida en metros desde el byte 7
+    if(b.length>=11&&b[0]===0xC0&&b[1]===0x55&&b[2]===0x10&&b[3]===0x06){const m=dv.getFloat32(7,true);log("   medida Bosch: "+m.toFixed(4)+" m");
+      if(m>0&&m<300){const ah=Date.now();if(!(Math.abs(m-ultV)<1e-4&&ah-ultT<700))mostrar(m);ultV=m;ultT=ah}return}
+    // Otras formas: se anotan los números posibles para estudiarlos
+    const pos=[];for(let i=0;i+4<=b.length;i++){const f=dv.getFloat32(i,true);if(f>0.04&&f<60&&Math.abs(f*1000-Math.round(f*1000))<0.05)pos.push("byte "+i+": "+f.toFixed(3))}
+    if(pos.length)log("   posibles medidas: "+pos.join(" · "));
+    if(!n)marca("medida","esp","Llegaron datos, pero aún no se entienden. Copia el resultado y envíalo.")}
+
+  async function enlazar(){
+    estado("busca","Conectando…","No apagues la wincha");
+    const srv=await dev.gatt.connect();log("Conectada a "+(dev.name||"(sin nombre)"));
+    let ss=[];try{ss=await srv.getPrimaryServices()}catch(e){log("No se pudieron leer los servicios: "+e.message)}
+    log("Servicios: "+(ss.map(s=>s.uuid).join(", ")||"ninguno visible"));
+    let escuchando=0;
+    for(const s of ss){let cs=[];try{cs=await s.getCharacteristics()}catch(e){log("  "+s.uuid.slice(0,8)+": sin acceso ("+e.message+")");continue}
+      for(const c of cs){const p=c.properties;log("  "+s.uuid.slice(0,8)+" › "+c.uuid+" ["+["read","write","writeWithoutResponse","notify","indicate"].filter(k=>p[k]).join("/")+"]");
+        if(p.notify||p.indicate){try{c.addEventListener("characteristicvaluechanged",e=>leer(c.uuid,e.target.value));await c.startNotifications();escuchando++}catch(e){log("    no se pudo escuchar: "+e.message)}}}}
+    // Pide a la wincha que envíe cada medida (comando conocido de otros GLM)
+    try{const c=await (await srv.getPrimaryService(SVC)).getCharacteristic(CH);await c.writeValue(new Uint8Array([0xC0,0x55,0x02,0x01,0x00,0x1A]));log("→ pedido de envío automático (forma Bosch conocida)")}catch(e){log("Servicio Bosch conocido no está: "+e.message)}
+    marca("conectada",true,dev.name||"");
+    estado("si","Conectada: "+(dev.name||"wincha"),escuchando?"Ahora mide algo con la wincha":"Conectada, pero no hay por dónde recibir medidas");
+    if(!escuchando)aviso("Se conectó, pero la wincha no ofrece por dónde enviar medidas a esta página. Copia el resultado y envíalo.","al");
+    $("conectar").textContent="Desconectar";revisarRecuerdo()}
+
+  async function revisarRecuerdo(){
+    if(!navigator.bluetooth.getDevices){marca("recuerda",false,"No: habrá que tocar «Conectar» cada vez que abras la app");log("getDevices: no disponible");return}
+    try{const R=await navigator.bluetooth.getDevices();log("getDevices: "+R.length+" recordados ("+R.map(d=>d.name).join(", ")+")");
+      const ok=R.some(d=>d.id===dev.id);marca("recuerda",ok,ok?"Sí: la app podrá conectarse sola al prenderla":"Chrome no la recordó")}catch(e){marca("recuerda",false,"No se pudo revisar: "+e.message)}}
+
+  let reint=0;
+  function perdida(){if(manual)return;log("Se desconectó la wincha");estado("vuelve","Se desconectó","Préndela o acércala: se reconecta sola");reint=0;setTimeout(volver,1500)}
+  async function volver(){if(manual||!dev||dev.gatt.connected)return;reint++;log("Reconectando, intento "+reint);
+    try{await enlazar();log("Reconectó sola");sinAviso()}catch(e){if(reint<10)setTimeout(volver,Math.min(15000,2000*reint));else{estado("mal","No se pudo reconectar","Toca «Conectar wincha» otra vez");$("conectar").textContent="Conectar wincha"}}}
+
+  async function conectar(todos){sinAviso();
+    if(dev&&dev.gatt.connected){manual=true;dev.gatt.disconnect();estado("","Desconectada","Toca el botón para conectar otra vez");$("conectar").textContent="Conectar wincha";log("Desconectada a pedido");return}
+    manual=false;estado("busca","Buscando…","Elige tu wincha en la lista de Chrome");
+    try{dev=await navigator.bluetooth.requestDevice(todos?{acceptAllDevices:true,optionalServices:EXTRA}:{filters:[{namePrefix:"GLM"},{namePrefix:"Bosch"},{services:[SVC]}],optionalServices:EXTRA});
+      marca("hallada",true,dev.name||"(sin nombre)");log("Elegida: "+(dev.name||"(sin nombre)"));
+      dev.removeEventListener("gattserverdisconnected",perdida);dev.addEventListener("gattserverdisconnected",perdida);await enlazar()}
+    catch(e){log("Error: "+e.name+" · "+e.message);
+      if(e.name==="NotFoundError"){estado("","Sin conectar","No elegiste ninguna o no apareció");if(!todos)aviso("Si tu wincha no apareció en la lista, revisa que su Bluetooth esté activo y toca «Ver todos los aparatos».","al");marca("hallada","esp")}
+      else{estado("mal","No se pudo conectar",e.message);aviso(e.name==="SecurityError"||e.name==="NotAllowedError"?"Chrome no dio permiso para usar Bluetooth. Revisa los permisos de Chrome y la Ubicación.":"No se pudo conectar: "+e.message);if(dev)marca("conectada",false)}}}
+
+  $("conectar").onclick=()=>conectar(false);
+  $("todos").onclick=()=>conectar(true);
+  $("copiar").onclick=async()=>{const r=[...document.querySelectorAll("#chk li")].map(li=>(li.className==="si"?"[SÍ] ":li.className==="no"?"[NO] ":li.className==="esp"?"[??] ":"[--] ")+li.querySelector("span").textContent+(li.querySelector("small")?" ("+li.querySelector("small").textContent+")":"")).join("\n");
+    const t="PRUEBA WINCHA CBO\n"+r+"\nÚltima medida: "+$("valor").textContent+"\n\n"+L.join("\n");
+    const listo=()=>{$("copiar").textContent="Copiado. Pégalo en el chat"};
+    try{await navigator.clipboard.writeText(t);listo()}catch(e){const a=document.createElement("textarea");a.value=t;document.body.append(a);a.select();try{document.execCommand("copy");listo()}catch(x){$("copiar").textContent="No se pudo copiar: toma una captura"}a.remove()}
+    setTimeout(()=>{$("copiar").textContent="Copiar resultado para enviarlo"},4000)};
+})();
+</script>
+</body>
+</html>
