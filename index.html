@@ -10007,7 +10007,7 @@ const ganK=n=>{n=Math.abs(n);return n>=1000?(n/1000).toFixed(n>=99950?0:1).repla
   </style>`);
 })();
 /* ===== v149: geometría del plano (solo cuentas, sin pantalla). El eje Y va hacia abajo y los lados en sentido del reloj ===== */
-const PLA_R=9.5*Math.PI/180,PLA_R2=7*Math.PI/180;
+const PLA_R=17*Math.PI/180,PLA_R2=7*Math.PI/180;
 const plaD=(a,b)=>Math.hypot(b[0]-a[0],b[1]-a[1]);
 function plaArea(v){let s=0;v.forEach((p,i)=>{const q=v[(i+1)%v.length];s+=p[0]*q[1]-q[0]*p[1]});return s/2}
 function plaCaja(v){const x=v.map(p=>p[0]),y=v.map(p=>p[1]),x0=Math.min(...x),y0=Math.min(...y);return {x:x0,y:y0,w:Math.max(...x)-x0,h:Math.max(...y)-y0}}
@@ -10045,7 +10045,7 @@ function plaEnderezar(T){
   let sg=0,sl=0;E.forEach(e=>{const d=dif(e.g,th);if(Math.abs(d)<PLA_R2){sg+=d*e.L;sl+=e.L}});th+=sg/sl;th=dif(th,0);
   const rot=(p,g)=>[p[0]*Math.cos(g)-p[1]*Math.sin(g),p[0]*Math.sin(g)+p[1]*Math.cos(g)];v=v.map(p=>rot(p,-th));
   // Cada lado: horizontal, vertical o inclinado de verdad. Al lado corto se le perdona más, porque el pulso lo tuerce más
-  let S=v.map((p,i)=>{const q=v[(i+1)%v.length],g=ang(p,q),d=dif(g,0),m=[(p[0]+q[0])/2,(p[1]+q[1])/2],L=plaD(p,q);if(Math.abs(d)>=PLA_R*Math.max(1,Math.min(2.1,.55*G/L)))return {m,u:[(q[0]-p[0])/L,(q[1]-p[1])/L],L,e:0};const h=Math.abs(q[0]-p[0])>Math.abs(q[1]-p[1]);return {m,u:h?[Math.sign(q[0]-p[0]),0]:[0,Math.sign(q[1]-p[1])],L,e:h?1:2}});
+  let S=v.map((p,i)=>{const q=v[(i+1)%v.length],g=ang(p,q),d=dif(g,0),m=[(p[0]+q[0])/2,(p[1]+q[1])/2],L=plaD(p,q);if(Math.abs(d)>=PLA_R*Math.max(1,Math.min(1.25,.55*G/L)))return {m,u:[(q[0]-p[0])/L,(q[1]-p[1])/L],L,e:0};const h=Math.abs(q[0]-p[0])>Math.abs(q[1]-p[1]);return {m,u:h?[Math.sign(q[0]-p[0]),0]:[0,Math.sign(q[1]-p[1])],L,e:h?1:2}});
   for(let s=0;s<30;s++){const i=S.findIndex((a,k)=>{const b=S[(k+1)%S.length];return a.e&&a.e===b.e});if(i<0||S.length<4)break;const a=S[i],j=(i+1)%S.length,b=S[j],z=a.e===1?1:0;
     if(Math.abs(a.m[z]-b.m[z])<G*.085||a.u[1-z]!==b.u[1-z]){const t=a.L+b.L;a.m=[(a.m[0]*a.L+b.m[0]*b.L)/t,(a.m[1]*a.L+b.m[1]*b.L)/t];a.L=t;if(b.L>a.L-b.L)a.u=b.u;S.splice(j,1)}
     else{const w=v[j]||a.m,s2=Math.sign(b.m[z]-a.m[z]);S.splice(i+1,0,{m:w.slice(),u:z?[0,s2]:[s2,0],L:Math.abs(b.m[z]-a.m[z]),e:z?2:1})}}
@@ -10241,7 +10241,7 @@ function plaDeshacer(){if(!plaHayHis())return;const h=plaHis.pop(),V=JSON.parse(
 // Esquina i llevada a q (todo en pixeles). Se pega a escuadra con las de al lado, se une si cae encima y avisa si las paredes se cruzan
 function plaIman(V,i,q){const n=V.length,P=V[(i+n-1)%n],N=V[(i+1)%n],o=V[i],une=n>3?[P,N].filter(z=>plaD(z,q)<Math.min(18,plaD(z,o)*.6)).sort((x,y)=>plaD(x,q)-plaD(y,q))[0]:null,quita=V.filter((_,j)=>j!==i),vale=W=>!plaCruza(W)&&plaArea(W)>200;
   if(une)return vale(quita)?{q:une,une:1,W:quita,t:"Suelta para unir las dos esquinas"}:{q,mal:1,W:V.map((p,j)=>j===i?q:p),t:"Así las paredes se cruzan"};
-  const G=[],pega=z=>{const c=[P,N].filter(p=>Math.abs(p[z]-q[z])<10).sort((x,y)=>Math.abs(x[z]-q[z])-Math.abs(y[z]-q[z]))[0];if(c)G.push(c);return c?c[z]:q[z]};let r=[pega(0),pega(1)];
+  const G=[],pega=z=>{const c=[P,N].filter(p=>Math.abs(p[z]-q[z])<Math.max(10,Math.min(26,Math.abs(p[1-z]-q[1-z])*.09))).sort((x,y)=>Math.abs(x[z]-q[z])-Math.abs(y[z]-q[z]))[0];if(c)G.push(c);return c?c[z]:q[z]};let r=[pega(0),pega(1)];
   if(plaD(r,P)<12||plaD(r,N)<12){r=q;G.length=0}
   const m=plaLado([P,N],0,r);if(n>3&&m.d<6&&m.t>.04&&m.t<.96&&plaLado([P,N],0,o).d>12&&vale(quita))return {q:m.q,une:1,W:quita,t:"Suelta para dejar la pared recta"};
   const W=V.map((p,j)=>j===i?r:p),roza=W.some((p,j)=>j!==i&&(j!==(i+n-1)%n&&plaLado([P,r],0,p).d<6||j!==(i+1)%n&&plaLado([r,N],0,p).d<6))||W.some((_,j)=>j!==i&&j!==(i+n-1)%n&&plaLado(W,j,r).d<6);
@@ -11810,6 +11810,49 @@ async function pptSale(b,que){
   const revisar=()=>{if(pend)return;pend=requestAnimationFrame(()=>{pend=0;document.documentElement.classList.toggle("ov-bloq",abierta())})};
   new MutationObserver(revisar).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:["hidden","class"]});
   revisar();
+})();
+
+/* v160: esquinas a 90° en Metrados. Se ve el ángulo de cada esquina y se endereza con un toque */
+(function(){
+  const N=document.createElement("style");N.id="recto160";N.textContent=`
+  .pla-90{fill:none;stroke:var(--in);stroke-width:2;stroke-linejoin:miter;opacity:.85}
+  .pla-an{cursor:pointer}.pla-an rect{fill:var(--warn)}.pla-sv .pla-an text{font:800 14px var(--body);fill:#1A1300;text-anchor:middle;font-variant-numeric:tabular-nums}.pla-sv .pla-an .zo{fill:transparent}
+  .pla-rc{display:flex;gap:8px 12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:0}.pla-rc span{flex:1 1 150px;font-size:.92rem;line-height:1.3}.pla-rc .btn,.pla-rc .btn2{flex:none;min-height:44px}.pla-rc.ok span{color:var(--in);font-weight:700}
+  body.pla-ho .pla-rc{flex-wrap:nowrap;gap:8px}body.pla-ho .pla-rc span{flex:1 1 0;min-width:0;font-size:.8rem;line-height:1.2}body.pla-ho .pla-rc .btn,body.pla-ho .pla-rc .btn2{min-height:40px;padding:0 10px;font-size:.84rem;white-space:nowrap}body.pla-ho .pla-pn:has(.pla-rc) .pla-est{font-size:.8rem;line-height:1.2}`;document.head.appendChild(N);
+  const G=180/Math.PI,cu=Math.PI/2,dif=g=>{let d=g%cu;if(d>cu/2)d-=cu;if(d<-cu/2)d+=cu;return d};
+  // Ángulo de cada esquina por dentro, en grados
+  const angulos=v=>v.map((p,i)=>{const n=v.length,a=v[(i+n-1)%n],c=v[(i+1)%n],x=[p[0]-a[0],p[1]-a[1]],y=[c[0]-p[0],c[1]-p[1]];return 180-Math.atan2(x[0]*y[1]-x[1]*y[0],x[0]*y[0]+x[1]*y[1])*G}),recto=g=>Math.abs(g-90)<.6||Math.abs(g-270)<.6;
+  // Cuánto se aparta cada pared de la dirección principal
+  function desvios(b){const n=b.length,E=b.map((p,i)=>{const q=b[(i+1)%n];return {g:Math.atan2(q[1]-p[1],q[0]-p[0]),L:plaD(p,q)}});let m=-1,th=0;E.forEach(e=>{const s=E.reduce((t,x)=>t+(Math.abs(dif(x.g-e.g))<.01?x.L:0),0)-Math.abs(dif(e.g))*.5;if(s>m){m=s;th=dif(e.g)}});return {th,d:E.map(e=>Math.abs(dif(e.g-th))*G)}}
+  // Endereza las paredes pedidas sin mover las demás de su dirección. Las que ya iban a escuadra siguen igual
+  function cuadra(b,S){const n=b.length,{th,d}=desvios(b),c=Math.cos(-th),s=Math.sin(-th),R=b.map(p=>[p[0]*c-p[1]*s,p[0]*s+p[1]*c]),U=[0,1].map(()=>b.map((_,i)=>i)),raiz=(z,i)=>{while(U[z][i]!==i)i=U[z][i];return i};
+    for(let i=0;i<n;i++){if(d[i]>.05&&!S.includes(i))continue;const j=(i+1)%n,z=Math.abs(R[j][0]-R[i][0])>=Math.abs(R[j][1]-R[i][1])?1:0;U[z][raiz(z,i)]=raiz(z,j)}
+    return R.map((_,i)=>[0,1].map(z=>{const k=raiz(z,i),I=R.map((_,j)=>j).filter(j=>raiz(z,j)===k);return I.reduce((t,j)=>t+R[j][z],0)/I.length}))}
+  // Quita lados que quedaron en nada y esquinas sobre una pared recta
+  function limpia(v){let r=v.slice();for(let k=0;k<40;k++){const n=r.length,c=plaCaja(r),e=Math.max(c.w,c.h)*.015,i=r.findIndex((p,j)=>{const a=r[(j+n-1)%n],q=r[(j+1)%n];return plaD(p,a)<e||plaD(a,q)>1e-6&&Math.abs((p[0]-a[0])*(q[1]-p[1])-(p[1]-a[1])*(q[0]-p[0]))/(plaD(a,p)*plaD(p,q)||1)<.004});if(i<0||n<4)break;r.splice(i,1)}return r}
+  let hecho="";
+  function enderezar(q){const a=plaA(),b=a&&a.fig&&a.fig.b;if(!b)return;const n=b.length,d=desvios(b).d,S=q==="t"?d.map((x,i)=>x>.05&&x<30?i:-1).filter(i=>i>=0):[(+q+n-1)%n,+q].filter(i=>d[i]>.05);if(!S.length)return;
+    const r=cuadra(b,S),l=limpia(r),c=plaCaja(l);if(l.length<4||plaCruza(l)||plaArea(l)<Math.max(c.w,c.h)**2*.02){toast("Esa esquina no se puede poner a 90°. Mueve la esquina con el dedo");return}
+    if(l.length!==n){const o=plaOrdenar(l);if(!o){toast("Esa esquina no se puede poner a 90°. Mueve la esquina con el dedo");return}plaNueva(o)}
+    else{const f=100/Math.max(c.w,c.h);plaConHis(()=>plaPon(x=>{x.fig=Object.assign({},x.fig,{b:r.map(p=>[(p[0]-c.x)*f,(p[1]-c.y)*f].map(z=>Math.round(z*100)/100)),dg:[]})}));plaPintar()}
+    try{navigator.vibrate&&navigator.vibrate(8)}catch(_){}hecho=JSON.stringify(plaA().fig);plaPintar();if(l.length!==n)toast("Quedó con menos lados: vuelve a medir")}
+  function aviso(a){const f=plaF(a),b=a.fig.b,d=desvios(b).d,k=d.filter(x=>x>.05&&x<30).length,g=angulos(f.v),t=g.filter(x=>!recto(x)).length;
+    if(hecho&&hecho===JSON.stringify(a.fig)&&!t)return `<div class="pla-rc ok"><span>Listo, quedó a 90°.</span><button type="button" class="btn2" data-recto="des">Deshacer</button></div>`;
+    if(k)return `<div class="pla-rc"><span>${!t?"El dibujo está girado.":k===1?"Una pared está un poco inclinada.":k+" paredes están un poco inclinadas."}</span><button type="button" class="btn" data-recto="t">Poner a 90°</button></div>`;
+    // Dibujo a escuadra, pero las medidas no: se dice cuáles
+    if(t&&f.esc.every(Boolean)&&f.est!=="mal"){const L=(a.fig.L||[]).map(visN),q=f.v.length===4?[0,1].filter(i=>L[i]&&L[i+2]&&Math.abs(L[i]-L[i+2])>.004).map(i=>`${plaLet(i)} (${visF(L[i])}) y ${plaLet(i+2)} (${visF(L[i+2])})`):[];return `<div class="pla-rc"><span>${q.length?`Se ve inclinado porque ${q.join(" ni ")} no miden igual. Si el ambiente es recto, vuelve a medirlos.`:"Se ve inclinado porque las medidas no cuadran a 90°. Si el ambiente es recto, revísalas."}</span></div>`}
+    return ""}
+  const P=plaPanel;plaPanel=function(a){const r=P(a);try{if(plaP==="dib"&&plaF(a)&&!plaNv){const x=aviso(a);r[1]=r[1].replace(/ Si sobra, tócala\.$/," Si sobra, tócala.")+(x&&!/ ok"/.test(x)?" Toca un ángulo para ponerlo a 90°.":"");r[2]=/ ok"/.test(x)?x:x+r[2]}else if(plaP==="lad"&&plaF(a))r[2]+=`<div data-prc>${aviso(a)}</div>`}catch(e){console.error(e)}return r};
+  const D=plaDib;plaDib=function(){const r=D();try{const z=$("plaV")&&$("plaV").querySelector("[data-prc]"),a=plaA();if(z&&a&&plaF(a)){const h=aviso(a);if(z.dataset.h!==h){z.dataset.h=h;z.innerHTML=h}}}catch(e){console.error(e)}return r};
+  // Cuadrito en las esquinas a 90°; en las demás, sus grados
+  const L=plaPlanta;plaPlanta=function(a,W,H,op){const r=L(a,W,H,op);try{if(op&&(op.esq||op.lados)&&!op.mini&&r.X){const v=plaF(a).v,g=angulos(v),n=v.length;v.forEach((p,i)=>{const A=r.X(p),u=[v[(i+n-1)%n],v[(i+1)%n]].map(q=>{const B=r.X(q),l=plaD(A,B)||1;return [(B[0]-A[0])/l,(B[1]-A[1])/l,l]}),s=g[i]>180?-1:1;
+      if(recto(g[i])){if(s<0||Math.min(u[0][2],u[1][2])<44)return;const t=op.esq?20:14;r.o+=`<path class="pla-90" d="M${[A[0]+u[0][0]*t,A[1]+u[0][1]*t].join(" ")}L${[A[0]+(u[0][0]+u[1][0])*t,A[1]+(u[0][1]+u[1][1])*t].join(" ")}L${[A[0]+u[1][0]*t,A[1]+u[1][1]*t].join(" ")}"/>`;return}
+      let m=[u[0][0]+u[1][0],u[0][1]+u[1][1]];const h=Math.hypot(...m);m=h<.05?[-u[1][1],u[1][0]]:[m[0]/h*s,m[1]/h*s];const x=A[0]+m[0]*42,y=A[1]+m[1]*38,t=Math.round(g[i]*10)/10,tx=(Math.abs(t-90)<2?String(t):Math.round(t))+"°",w=tx.length*8+14;
+      r.o+=`<g class="pla-an" data-recto="${i}" role="button" aria-label="Esquina de ${tx}. Poner a 90°"><rect x="${(x-w/2).toFixed(1)}" y="${(y-12).toFixed(1)}" width="${w}" height="24" rx="12"/><text x="${x.toFixed(1)}" y="${(y+5).toFixed(1)}">${tx}</text><rect class="zo" x="${(x-26).toFixed(1)}" y="${(y-21).toFixed(1)}" width="52" height="42"/></g>`})}}catch(e){console.error(e)}return r};
+  const en=e=>e.target.closest&&e.target.closest("#plaV [data-recto]");
+  addEventListener("pointerdown",e=>{const t=en(e);if(t&&t.closest("svg"))e.stopPropagation()},true);
+  addEventListener("click",e=>{const t=en(e);if(!t)return;e.stopPropagation();e.preventDefault();const k=t.dataset.recto;if(k==="des"){hecho="";plaDeshacer();return}
+    const a=plaA(),b=a.fig.b,d=desvios(b).d,n=b.length;if(k!=="t"&&d[+k]<=.05&&d[(+k+n-1)%n]<=.05){toast("El dibujo ya va a 90°. Lo inclinan las medidas");return}enderezar(k)},true);
 })();
 </script>
 </body>
