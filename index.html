@@ -2647,7 +2647,7 @@ let movSel=null;
 const COMP_TXT={factura:"Factura",boleta:"Boleta",ninguno:"Sin comprobante"};
 function abrirMov(id){
   const r=rows.find(x=>String(x.id)===String(id)); if(!r)return; movSel=r; pendingDel=null;
-  if(!esPlanilla(r)&&!esPagoSun(r)&&puedeCambiar(r)&&MQ_TAB.matches){openF({modo:"editar",r});return}
+  if(!esPlanilla(r)&&!esPagoSun(r)&&puedeCambiar(r)&&!(window.edVer&&edVer(r))&&MQ_TAB.matches){openF({modo:"editar",r});return}
   $("movCPs").hidden=!esPlanilla(r);if(esPlanilla(r)){cargarLibsPDF().catch(()=>{});pintarFirmaMov()}
   const c=r.tipo==="ingreso"?"in":"out", p=partes(r);
   $("movDet").innerHTML=`<span class="hint">${r.tipo==="ingreso"?"Ingreso":"Gasto"} · ${esc(r.categoria)}</span>
@@ -2661,7 +2661,7 @@ function abrirMov(id){
     <div class="tl"><span>Registrado por</span><span>${r.por?esc(titulo(r.por)):"—"}</span></div>${r.creado?`<div class="tl"><span>Registrado el</span><span>${fechaHora12(r.creado)}</span></div>`:""}
     ${prodDetalle(r)}
     ${r.fotoUrl?(/^data:image\//.test(r.fotoUrl)?`<img class="foto" src="${r.fotoUrl}" alt="Foto del comprobante">`:`<a class="btn2" href="${esc(r.fotoUrl)}" target="_blank" rel="noopener" style="text-align:center">📷 Ver foto del comprobante ↗</a>`):""}`;
-  if(!MQ_TAB.matches&&!esPlanilla(r)&&!esPagoSun(r))$("movDet").innerHTML=movChico(r,p);
+  if(!esPlanilla(r)&&!esPagoSun(r))$("movDet").innerHTML=movChico(r,p);
   $("movBorrar").classList.remove("confirm"); $("movBorrar").querySelector("span").textContent="Borrar"; $("movMsg").textContent="";
   abrirOv("ovMov");
 }
@@ -2865,7 +2865,7 @@ function syncForm(){$("ov").classList.toggle("con-tecl",paso===1);if(document.ac
   $("lblRucTxt").textContent=fComp==="ninguno"?"RUC / DNI (opcional)":"RUC (obligatorio)";
   const m=leerMonto(), p=partesForm(m);
   $("calc").innerHTML=fComp==="ninguno"?`<div><span>Sin comprobante: no se separa IGV</span></div>`:
-    `<div><span>Valor sin IGV</span><span class="num">${fmt(p.base)}</span></div><div><span>IGV 18%</span><span class="num">${fmt(p.igv)}</span></div>`+(fTipo==="gasto"?`<div><span>${fComp==="factura"?"Este IGV se descuenta de tu pago":"Con boleta no recuperas el IGV"}</span></div>`:"");
+    `<div><span>Base imponible</span><span class="num">${fmt(p.base)}</span></div><div><span>IGV 18%</span><span class="num">${fmt(p.igv)}</span></div>`+(fTipo==="gasto"?`<div><span>${fComp==="factura"?"Este IGV se descuenta de tu pago":"Con boleta no recuperas el IGV"}</span></div>`:"");
   const showDet=fTipo==="ingreso"&&fComp==="factura"; $("detBox").hidden=!showDet;
   const on=showDet&&$("det").checked; $("detRow").hidden=!on; $("detAmt").hidden=!on;
   if(on){$("detAmt").innerHTML=`<span>Va a tu cuenta del Banco de la Nación</span><span class="num">${fmt(Math.round(m*$("detPct").value/100))}</span>`}
@@ -8497,7 +8497,7 @@ function pintarAvisos(lata){
       <span class="avs-ic" aria-hidden="true"><svg viewBox="0 0 24 24">${AV_IC[a.ic]||AV_IC.cal}</svg></span>
       <div class="avs-tx"><span class="avs-niv">${nom}</span><b>${esc(a.t)}</b><small>${esc(a.d)}</small>
       ${a.acc==="reint"?`<div class="buzon-acc"><button class="btn" type="button" data-avreint>Reintentar</button></div>`:""}
-      ${a.nuevo?`<div class="buzon-acc"><button class="btn" type="button" data-vernuevo="${escA(a.nuevo)}">Elegir qué ve</button><button class="btn2" type="button" data-rechazar="${escA(a.nuevo)}">Rechazar</button></div>`:""}</div>
+      ${a.nuevo?`<div class="buzon-acc"><button class="btn" type="button" data-vernuevo="${escA(a.nuevo)}">Elegir qué ve</button><button class="btn2" type="button" data-rechazar="${escA(a.nuevo)}">Rechazar</button></div>`:""}${a.bts||""}</div>
       <span class="avs-h">${avHace(a.ts)}<button type="button" class="avs-x" data-avx aria-label="Quitar este aviso">✕</button></span></div>`}).join("")}</div><p class="avs-pista">Desliza un aviso a la derecha para quitarlo.</p>`
       :`<div class="buzon-vacio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l4 4 10-10"/></svg><p>${avFiltro==="todos"?"Todo en orden. No hay avisos.":"No hay avisos de este tipo."}</p></div>`);
 }
@@ -9335,7 +9335,7 @@ function facPintar(){
   set("facClase",sin?(v?"Ingreso sin comprobante":"Gasto sin comprobante"):`${fComp==="boleta"?"Boleta":"Factura"} de ${v?"cliente":"proveedor"}`);
   $("lblCli").firstChild.textContent=v?"Cliente":"Proveedor";$("lblRucTxt").textContent=sin?"RUC o DNI":"RUC";
   $("irPagoPla").hidden=$("irPagoSun").hidden=!!op_r()||v||secOculta("planilla");
-  $("facSub").innerHTML=sin?"":`<div><span>Valor sin IGV</span><span class="num">${fmt(p.base+p.noG)}</span></div><div><span>IGV 18%</span><span class="num">${fmt(p.igv)}</span></div>`;
+  $("facSub").innerHTML=sin?"":`<div><span>Base imponible</span><span class="num">${fmt(p.base)}</span></div>${p.noG?`<div><span>No gravado</span><span class="num">${fmt(p.noG)}</span></div>`:""}<div><span>IGV 18%</span><span class="num">${fmt(p.igv)}</span></div>`;
   const pe=facPago==="pend"&&!sin,n=ed?(pe?1:2):0;
   $("facEst").innerHTML=["Borrador","Registrado",v?"Cobrado":"Pagado"].map((t,i)=>`<li class="${i===n?"act":i<n?"ya":""}" ${i===n?'aria-current="step"':""}>${t}</li>`).join("");
   const A=$("facAcc"),b=$("btnSig");b.textContent=ed?"Guardar cambios":"Guardar";
@@ -9373,16 +9373,18 @@ $("list").addEventListener("click",e=>{const o=e.target.closest("[data-ord]");if
 $("list").addEventListener("keydown",e=>{const t=e.target.closest("[data-fila]");if(t&&e.target===t&&e.key==="Enter")abrirMov(t.dataset.fila)});
 /* ----- Celular: resumen corto al tocar un movimiento ----- */
 const prodMini=r=>{const L=prodItems(r);return L.length?`<span class="mp">${L.length>1?L.length+" productos":esc(L[0].d)}</span>`:""};
-function movChico(r,p){const L=prodItems(r),x=prodFicha(r),e=movEstado(r),c=r.tipo==="ingreso"?"in":"out",sin=(r.comprobante||"ninguno")==="ninguno",fila=(k,v)=>v?`<div class="tl"><span>${k}</span><span>${v}</span></div>`:"",mio=puedeCambiar(r);
-  const inv=L.length&&r.tipo==="gasto"&&!secOculta("inventario");
-  return`<div class="mch-t"><span class="amtg ${c}">${c==="in"?"+":"−"} ${fmt(r.monto)}</span><span class="est ${e[1]}">${e[0]}</span></div><b>${esc(titulo(r.desc||r.categoria||"Sin nombre"))}</b>
-    <p class="mch-d">${fechaCorta(r.fecha)} ${r.fecha.slice(0,4)}${r.creado?" · "+hora12(r.creado):""} · ${esc(sin?"Sin comprobante":[COMP_TXT[r.comprobante]||"",[r.serie,r.numero].filter(Boolean).join("-")].join(" ").trim())}${r.obra?"<br>"+esc(titulo(r.obra)):""}</p>
-    ${L.length?`<div class="mch-p">${L.map((y,i)=>`<div${i>2?' class="mas"':""}><b>${prodCant(y.c)}</b><span>${esc(y.d)}</span><span class="num">${fmt(y.t)}</span></div>`).join("")}${L.length>3?`<button type="button" class="btnlink" data-prod="todo">Ver los ${L.length} productos</button>`:""}</div>`:""}
-    ${L.length&&r.tipo==="gasto"?precHTML(precLista(L,{id:x.id,ci:x.ci,fecha:r.fecha,ruc:r.ruc})):""}
-    ${mio&&esPend(r)&&x?`<button type="button" class="btn pri" data-prod="pago">${c==="in"?"Registrar cobro":"Registrar pago"}</button>`:""}
-    ${inv?(x.inv?`<p class="prod-ya">✓ Ya pasó al inventario de ${esc(titulo(x.inv.obra))}</p>`:'<button type="button" class="btn2" data-prod="inv">Pasar al inventario</button>'):""}
-    <details class="mch-m"><summary>Más datos</summary>${fila("Categoría",esc(r.categoria||""))}${fila("RUC / DNI",esc(r.ruc||""))}${p.igv?fila("Valor sin IGV",fmt(p.base))+fila("IGV",fmt(p.igv)):""}${r.detraccion?fila(`Detracción ${r.detPct||""}%`,fmt(r.detMonto||0)):""}${fila("Registrado por",r.por?esc(titulo(r.por)):"")}</details>
-    ${r.fotoUrl?(/^data:image\//.test(r.fotoUrl)?`<details class="mch-m"><summary>Ver el comprobante</summary><img class="foto" src="${r.fotoUrl}" alt="Foto del comprobante"></details>`:`<a class="btnlink" href="${esc(r.fotoUrl)}" target="_blank" rel="noopener">Ver el comprobante</a>`):""}`}
+function movChico(r,p){const x=prodFicha(r),e=movEstado(r),c=r.tipo==="ingreso"?"in":"out",sin=(r.comprobante||"ninguno")==="ninguno",L=prodItems(r),inv=L.length&&c==="out"&&!secOculta("inventario"),doc=String(r.ruc||""),url=r.fotoUrl&&!/^data:image\//.test(r.fotoUrl),t0=p.base?Math.round(p.igv/p.base*1000)/10:0,tasa=[18,10.5,10,8].find(t=>Math.abs(t-t0)<.15);
+  const dato=(k,v)=>v?`<div><dt>${k}</dt><dd>${v}</dd></div>`:"",fila=(k,v)=>v?`<div class="tl"><span>${k}</span><span>${v}</span></div>`:"";
+  const bot=[puedeCambiar(r)&&esPend(r)&&x?`<button type="button" class="btn" data-prod="pago">${c==="in"?"Registrar cobro":"Registrar pago"}</button>`:"",inv&&!x.inv?`<button type="button" class="btn2" data-prod="inv">${puedeCambiar(r)&&esPend(r)||url?"Al inventario":"Pasar al inventario"}</button>`:"",url?`<a class="btn2" href="${esc(r.fotoUrl)}" target="_blank" rel="noopener">Ver foto</a>`:""].filter(Boolean);
+  return`<div class="mc"><small class="mc-t">${sin?(c==="in"?"Ingreso":"Gasto"):c==="in"?"Total de la venta":"Total de la compra"}</small><div class="mc-cab"><span class="amtg ${c}">${c==="in"?"+":"−"} ${fmt(r.monto)}</span><span class="est ${e[1]}">${e[0]}</span></div>
+    <div class="mc-quien"><b>${esc(titulo(r.desc||r.categoria||"Sin nombre"))}</b>${doc?`<small>${doc.length===8?"DNI":"RUC"} ${esc(doc)}</small>`:""}</div>
+    <dl class="mc-dat">${dato(sin?"Comprobante":COMP_TXT[r.comprobante]||"Comprobante",sin?"Ninguno":esc([r.serie,r.numero].filter(Boolean).join("-")||"Sin número"))}${dato("Fecha",`${fechaCorta(r.fecha)} ${r.fecha.slice(0,4)}`)}${p.igv?dato("Base imponible",fmt(p.base))+dato(`IGV${tasa?` ${tasa}%`:""}`,fmt(p.igv)):""}${!sin&&p.noG?dato("No gravado",fmt(p.noG))+(p.igv?"<div></div>":dato("IGV",fmt(0))):""}${r.detraccion?dato(`Detracción${r.detPct?` ${r.detPct}%`:""}`,fmt(r.detMonto||0))+dato(c==="in"?"Neto a tu cuenta":"Neto al proveedor",fmt(r.monto-(+r.detMonto||0))):""}${dato("Obra",r.obra?esc(titulo(r.obra)):"Sin obra")}${dato("Categoría",esc(r.categoria||""))}</dl>
+    ${L.length?`<div class="mc-prod"><h4>Productos${x.ci==null?"":x.ci?" · precios con IGV":" · precios sin IGV"}</h4><div class="mch-p">${L.map((y,i)=>`<div${i>2?' class="mas"':""}><span class="mc-n">${esc(y.d)}<small>${prodCant(y.c)} ${esc(y.u||"und")} × ${fmt(y.p)}</small></span><b class="num">${fmt(y.t)}</b></div>`).join("")}${L.length>3?`<button type="button" class="mch-v" data-prod="todo">Ver ${L.length-3} más</button>`:""}</div></div>`:""}
+    ${L.length&&c==="out"?precHTML(precLista(L,{id:x.id,ci:x.ci,fecha:r.fecha,ruc:r.ruc})):""}
+    ${inv&&x.inv?`<p class="prod-ya">✓ En el inventario de ${esc(titulo(x.inv.obra))}</p>`:""}
+    ${bot.length?`<div class="mc-bot">${bot.join("")}</div>`:""}
+    ${r.fotoUrl&&!url?`<details class="mch-m"><summary>Ver foto</summary><img class="foto" src="${r.fotoUrl}" alt="Foto del comprobante"></details>`:""}
+    <details class="mch-m"><summary>Más datos</summary>${fila("Registrado por",r.por?esc(titulo(r.por)):"")}${fila("Registrado el",r.creado?fechaHora12(r.creado):"")}</details></div>`}
 $("movDet").addEventListener("click",e=>{const b=e.target.closest('[data-prod="todo"],[data-prod="pago"]'),r=movSel;if(!b||!r)return;
   if(b.dataset.prod==="todo"){b.parentElement.classList.add("todos");b.remove();return}
   if(bloqueaAjeno(r,1))return;ctlGuardarRec("compdet",Object.assign({},prodFicha(r),{pago:{est:"pag",fecha:hoyISO}}));renderMov();abrirMov(r.id);toast(r.tipo==="ingreso"?"Cobro registrado hoy":"Pago registrado hoy")});
@@ -11853,6 +11855,175 @@ async function pptSale(b,que){
   addEventListener("pointerdown",e=>{const t=en(e);if(t&&t.closest("svg"))e.stopPropagation()},true);
   addEventListener("click",e=>{const t=en(e);if(!t)return;e.stopPropagation();e.preventDefault();const k=t.dataset.recto;if(k==="des"){hecho="";plaDeshacer();return}
     const a=plaA(),b=a.fig.b,d=desvios(b).d,n=b.length;if(k!=="t"&&d[+k]<=.05&&d[(+k+n-1)%n]<=.05){toast("El dibujo ya va a 90°. Lo inclinan las medidas");return}enderezar(k)},true);
+})();
+
+/* v161: registro guardado = bloqueado. El usuario solicita, el administrador habilita, el usuario edita y guarda una vez */
+(function(){
+  const H24=24*36e5,US_K="cbo-edusados";
+  const L=()=>Array.isArray(ctl.edsol)?ctl.edsol:(ctl.edsol=[]);
+  const tmp=r=>String(r&&r.id||"").startsWith("tmp"),fila=id=>rows.find(x=>String(x.id)===String(id));
+  const deMov=r=>L().filter(x=>String(x.mov)===String(r.id)&&Math.abs((+x.monto||0)-(+r.monto||0))<.01&&x.fecha===r.fecha);
+  const usado=x=>{const u=leerLS(US_K,{})||{};return Date.now()-(u[x.id]||0)<6e5};
+  const vale=x=>x.est==="ok"&&+x.hasta>Date.now()&&!usado(x);
+  const ult=A=>A.slice().sort((a,b)=>(+b.ts||0)-(+a.ts||0))[0]||null;
+  const mio=r=>sesion?ult(deMov(r).filter(x=>x.por===sesion.u)):null;
+  const permiso=r=>sesion&&!sesion.admin&&r?deMov(r).find(x=>x.por===sesion.u&&x.clase!=="borrar"&&vale(x))||null:null;
+  const pide=r=>esAdmin()&&r?ult(deMov(r).filter(x=>x.est==="pend")):null;
+  const nom=u=>esc(titulo(String(u||"").split(" ")[0]));
+  // Este equipo ya sabe que es el mismo registro aunque cambie el monto: el aviso busca por número de registro
+  window.edVer=r=>!!pide(r);
+
+  // Reglas: registrar es libre; cambiar o borrar lo guardado, no
+  const seg=segEs;segEs=c=>c==="edsol"||seg(c);
+  puedeCambiar=r=>!sesion||sesion.admin||tmp(r)||!!permiso(r);
+  const bl=bloqueaAjeno;bloqueaAjeno=function(r,pago){if(r&&!puedeCambiar(r)){if($("ovMov").hidden)abrirMov(r.id);toast("Registro bloqueado. Solicita la edición");return true}return bl(r,pago)};
+  const NO="Solo el administrador puede autorizar el cambio";
+  const VAL={monto:v=>fmt(+v||0),fecha:v=>fCorta(v),comprobante:v=>COMP_TXT[v||"ninguno"]||v};
+  const CAMPOS=[["monto","Monto"],["fecha","Fecha"],["desc","Nombre"],["ruc","RUC o DNI"],["categoria","Categoría"],["obra","Obra"],["comprobante","Comprobante"],["serie","Serie"],["numero","Número"]];
+  const cambios=(a,b)=>CAMPOS.filter(([k])=>b[k]!==undefined&&(k==="monto"?Math.abs((+a[k]||0)-(+b[k]||0))>.004:String(a[k]||(k==="comprobante"?"ninguno":"")).trim()!==String(b[k]||(k==="comprobante"?"ninguno":"")).trim())).map(([k,n])=>[n,(VAL[k]||String)(a[k]||"")||"vacío",(VAL[k]||String)(b[k]||"")||"vacío"]);
+  const S=Object.assign({},store);
+  const cerrar=(a,extra)=>{deMov(a).filter(x=>x.est==="pend"||x.est==="ok").forEach(x=>ctlGuardarRec("edsol",Object.assign({},x,{est:"hecho",ts2:Date.now(),hechoPor:sesion.u},extra)))};
+  store.edit=async(id,r)=>{
+    const a=fila(id);if(!sesion||!a||tmp(a)||r.monto===undefined)return S.edit(id,r);
+    const antes=Object.assign({},a),C=cambios(antes,r);
+    if(sesion.admin){const x=await S.edit(id,r);cerrar(antes,{cambios:C});return x}
+    const p=permiso(a);if(!p)throw Object.assign(new Error(NO),{code:"permiso"});
+    const x=await S.edit(id,r),u=leerLS(US_K,{})||{},n=Object.assign({},p,{est:"hecho",ts2:Date.now(),hechoPor:sesion.u,cambios:C});
+    u[p.id]=Date.now();guardarLS(US_K,u);
+    // En Google lo cierra el servidor al guardar el cambio; aquí solo se refleja
+    if(esDemo())ctlGuardarRec("edsol",n);else{const i=L().findIndex(y=>y.id===p.id);if(i>=0)L()[i]=n;ctlGuardarLS()}
+    avisa();return x};
+  store.remove=async id=>{const a=fila(id);if(sesion&&!sesion.admin&&a&&!tmp(a))throw Object.assign(new Error(NO),{code:"permiso"});
+    const antes=a&&Object.assign({},a),x=await S.remove(id);if(sesion&&sesion.admin&&antes)cerrar(antes,{borrado:1});return x};
+
+  function avisa(){try{pintarAvisos()}catch(e){}const r=!$("ovMov").hidden&&movSel&&fila(movSel.id);if(r){movSel=r;caja(r)}try{if(seccion==="movimientos")renderMov()}catch(e){}}
+
+  /* ----- Pedir permiso ----- */
+  function edPedir(r,clase){
+    if(!r||!sesion)return;const y=mio(r);
+    if(mesCerrado(r.fecha)){cieError(r.fecha);return}
+    if(y&&y.est==="pend"){if($("ovMov").hidden)abrirMov(r.id);toast("Ya lo solicitaste. Espera al administrador");return}
+    // Un toque y se envía: sin motivo ni ventana (pedido de Josué)
+    ctlGuardarRec("edsol",{id:"es-"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),mov:String(r.id),clase:clase==="borrar"?"borrar":"editar",por:sesion.u,est:"pend",ts:Date.now(),desc:r.desc||r.categoria||"",monto:+r.monto||0,fecha:r.fecha});
+    toast("Solicitud enviada al administrador");if($("ovMov").hidden)abrirMov(r.id);avisa();
+  }
+  window.edPedir=edPedir;
+
+  /* ----- Dentro del registro ----- */
+  const CAND='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',ABI='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.5-2"/></svg>';
+  const lisC=x=>(x.cambios||[]).length?`<ul class="ed-cam">${x.cambios.map(c=>`<li><span>${esc(c[0])}</span><s>${esc(c[1])}</s> → <b>${esc(c[2])}</b></li>`).join("")}</ul>`:"<small>Cambió los productos, la foto u otro detalle.</small>";
+  const bt=(a,t,c="ed-s")=>`<button type="button" class="${c}" data-ed="${a}">${t}</button>`;
+  const faltan=t=>{const m=Math.max(1,Math.ceil((t-Date.now())/6e4));return m>=60?Math.round(m/60)+" h":m+" min"};
+  function caja(r){
+    let d=$("edBox");const A=document.querySelector("#ovMov .acciones");
+    if(!d){A.insertAdjacentHTML("beforebegin",'<div id="edBox" aria-live="polite"></div>');d=$("edBox")}
+    const ad=!sesion||sesion.admin,ok=puedeCambiar(r),nada=tmp(r);let h="",c="";
+    if(!ad&&!nada){const x=mio(r),p=permiso(r);
+      if(p){c="si";h=`${ABI}<div><b>Ya puedes editarlo</b><small>Una sola vez. Vence en ${faltan(+p.hasta)}</small></div>${bt("abrir","Editar","ed-p")}`}
+      else if(x&&x.est==="pend"){c="es";h=`${CAND}<div><b>Esperando al administrador</b><small>${x.clase==="borrar"?"Pediste borrarlo":"Pediste editarlo"} · ${avHace(+x.ts)}</small></div>${bt("anular","Cancelar")}`}
+      else{const n=x&&x.est==="no",v=x&&x.est==="ok"&&!usado(x);h=`${CAND}<div><b>${n?"No se autorizó":v?"El permiso venció":"Registro bloqueado"}</b>${bt("pedirb","Pedir que se borre","ed-l")}</div>${bt("pedir",n||v?"Solicitar":"Solicitar edición","ed-p")}`}}
+    else if(ad&&sesion){const x=pide(r),v=deMov(r).find(vale),z=ult(L().filter(y=>String(y.mov)===String(r.id)&&y.est==="hecho"&&y.hechoPor===y.por&&Date.now()-(+y.ts2||0)<7*864e5));
+      if(x){const bo=x.clase==="borrar";c="es";h=`${CAND}<div><b>${nom(x.por)} pide ${bo?"borrarlo":"editarlo"}</b><small>${bo?"No se puede recuperar":"Una sola vez, por 24 h"} · ${avHace(+x.ts)}</small><div class="ed-b">${bo?bt("borrar","Borrar registro","ed-p peligro"):bt("dar","Habilitar","ed-p")+bt("yo","Editar yo")}${bt("no","Rechazar")}</div></div>`}
+      else if(v){c="si";h=`${ABI}<div><b>Habilitado para ${nom(v.por)}</b><small>Una sola vez. Vence en ${faltan(+v.hasta)}</small></div>${bt("quitar","Quitar")}`}
+      else if(z){h=`${ABI}<div><b>${nom(z.por)} lo editó · ${avHace(+z.ts2)}</b>${lisC(z)}</div>`}}
+    d.className=c;d.innerHTML=h;d.hidden=!h;const lug=c?$("movDet"):A;if(d.nextElementSibling!==lug)lug.before(d);
+    const pd=pide(r);$("movEditar").hidden=!ok||!!permiso(r)||!!(pd&&pd.clase!=="borrar");$("movBorrar").hidden=(!ad&&!nada)||!!(pd&&pd.clase==="borrar");A.classList.toggle("ed2",$("movEditar").hidden&&$("movBorrar").hidden);A.classList.toggle("ed3",$("movEditar").hidden!==$("movBorrar").hidden);
+  }
+  const ab=abrirMov;abrirMov=function(id){const x=ab.apply(this,arguments);if(movSel&&!$("ovMov").hidden)caja(movSel);return x};
+  const dar=x=>{ctlGuardarRec("edsol",Object.assign({},x,{est:"ok",hasta:Date.now()+H24,tsR:Date.now()}));toast(`${titulo(x.por.split(" ")[0])} ya puede editarlo`);avisa()};
+  const negar=(x,t)=>{ctlGuardarRec("edsol",Object.assign({},x,{est:"no",tsR:Date.now()}));toast(t||"Solicitud rechazada");avisa()};
+  document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-ed]");if(!b)return;const k=b.dataset.ed,y=b.dataset.eid?L().find(x=>x.id===b.dataset.eid):null;
+    if(y){if(k==="dar")dar(y);else if(k==="ver"){cerrarOv("ovBuzon");irAviso("edsol:"+y.mov)}return}
+    const r=movSel&&fila(movSel.id);if(!r)return;
+    if(k==="pedir")edPedir(r,"editar");else if(k==="pedirb")edPedir(r,"borrar");
+    else if(k==="anular"){const x=mio(r);if(x&&x.est==="pend"){ctlBorrarRec("edsol",x.id);toast("Solicitud cancelada");avisa()}}
+    else if(k==="abrir"||k==="yo"){if(mesCerrado(r.fecha)){cieError(r.fecha);return}$("movEditar").onclick()}
+    else if(k==="dar"){const x=pide(r);if(x)dar(x)}
+    else if(k==="no"){const x=pide(r);if(x)negar(x)}
+    else if(k==="quitar"){const x=deMov(r).find(vale);if(x)negar(x,"Permiso quitado")}
+    else if(k==="borrar"){if(!b.classList.contains("confirm")){b.classList.add("confirm");b.textContent="¿Seguro? Toca otra vez";setTimeout(()=>{if(b.isConnected){b.classList.remove("confirm");b.textContent="Borrar registro"}},3500);return}
+      store.remove(r.id).then(()=>{cerrarOv("ovMov");toast("Movimiento borrado");avisa()}).catch(()=>toast("No se pudo borrar"))}
+  });
+
+  /* ----- Al deslizar en la lista ----- */
+  const fm=filaMov;filaMov=function(r,acc){const h=fm.apply(this,arguments);return acc&&!puedeCambiar(r)?h.replace("✎<span>Editar</span>","🔒<span>Solicitar</span>").replace("🗑<span>Borrar</span>","🗑<span>Pedir borrar</span>"):h};
+  document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest('.swipe .acc [data-a="borrar"],.swipe .acc [data-a="editar"]');if(!b||!sesion||sesion.admin)return;const s=b.closest(".swipe"),r=fila(s.dataset.id);if(!r||tmp(r))return;if(puedeCambiar(r)&&b.dataset.a==="editar")return;e.stopImmediatePropagation();s.classList.remove("open");edPedir(r,b.dataset.a)},true);
+
+  /* ----- Buzón de los dos ----- */
+  AV_IC.cand='<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>';
+  const al=avisosLista;avisosLista=function(){
+    const A=al.apply(this,arguments);if(!sesion)return A;const N=[],sie=Date.now()-7*864e5,oc=avOcultos();
+    L().forEach(x=>{const r=fila(x.mov),bo=x.clase==="borrar",ir="edsol:"+x.mov,q=`${titulo(x.desc||"Registro")} · ${fmt(+x.monto||0)}`;
+      if(esAdmin()){
+        if(x.est==="pend"&&r)N.push({k:"es"+x.id,n:"p",ic:"cand",t:`${titulo(x.por.split(" ")[0])} pide ${bo?"borrar":"editar"} un registro`,d:q,ts:+x.ts,ir,bts:`<div class="buzon-acc"><button class="btn" type="button" data-ed="ver" data-eid="${escA(x.id)}">Ver registro</button>${bo?"":`<button class="btn2" type="button" data-ed="dar" data-eid="${escA(x.id)}">Habilitar</button>`}</div>`});
+        else if(x.est==="hecho"&&x.hechoPor===x.por&&+x.ts2>=sie)N.push({k:"eh"+x.id,n:"l",ic:"cand",t:`${titulo(x.por.split(" ")[0])} editó un registro`,d:`${titulo(x.desc||"Registro")} · ${(x.cambios||[]).map(c=>`${c[0]}: ${c[1]} → ${c[2]}`).join(" · ")||"productos, foto u otro detalle"}`,ts:+x.ts2,ir})}
+      else if(x.por===sesion.u){
+        if(vale(x)&&r)N.push({k:"eo"+x.id,n:"p",ic:"cand",t:"Ya puedes editar un registro",d:`${q} · hasta ${fechaHora12(+x.hasta)}`,ts:+x.tsR||+x.ts,ir});
+        else if(x.est==="no"&&+x.tsR>=sie)N.push({k:"en"+x.id,n:"p",ic:"cand",t:`No se autorizó ${bo?"borrar":"editar"} un registro`,d:q,ts:+x.tsR,ir:r?ir:""});
+        else if(x.est==="hecho"&&x.hechoPor!==x.por&&+x.ts2>=sie)N.push({k:"ea"+x.id,n:"l",ic:"cand",t:x.borrado?"El administrador borró el registro":"El administrador ya lo corrigió",d:q,ts:+x.ts2,ir:x.borrado?"":ir})}});
+    return A.concat(N.filter(a=>!oc[a.k])).sort((a,b)=>b.ts-a.ts)};
+  const ia=irAviso;irAviso=function(k){k=String(k||"");if(!sesion||k.indexOf("edsol")!==0)return ia.apply(this,arguments);
+    if(k==="edsol"){ctlCargar().catch(()=>{}).then(()=>{try{pintarAvisos();abrirOv("ovBuzon")}catch(e){}});return}
+    const r=fila(k.slice(6));if(!r){toast("Ese registro ya no está");return}
+    if(!secOculta("movimientos")){mes=r.fecha.slice(0,7);render();ir("movimientos")}abrirMov(r.id)};
+  // La respuesta llega sola mientras la app está abierta
+  let hue="";const cc=ctlCargar;ctlCargar=async function(){const a=new Map(L().map(x=>[x.id,x.est])),x=await cc.apply(this,arguments);
+    const h=JSON.stringify(L());if(h!==hue){hue=h;if(sesion&&!sesion.admin)L().forEach(y=>{if(y.por===sesion.u&&a.get(y.id)==="pend"&&y.est!=="pend")toast(y.est==="ok"?"Ya puedes editar: "+titulo(y.desc||"registro"):y.est==="no"?"No se autorizó el cambio":"El administrador ya lo corrigió")});avisa()}return x};
+  window.edLlego=avisa;
+  let vez=0;setInterval(()=>{if(document.hidden||!sesion||!cfg||esDemo()||!navigator.onLine)return;vez++;if(sesion.admin?vez%3===0:L().some(x=>x.por===sesion.u&&x.est==="pend"))ctlCargar().catch(()=>{})},30000);
+
+  document.head.insertAdjacentHTML("beforeend",`<style id="candado161">
+  #edBox{display:flex;gap:10px;align-items:center;margin:10px 0;padding:9px 10px 9px 12px;border-radius:14px;border:1px solid var(--line);background:color-mix(in srgb,var(--ink) 4%,transparent);text-align:left}
+  #edBox[hidden],#ovMov .acciones button[hidden]{display:none}
+  #edBox.si{border-color:color-mix(in srgb,var(--brand-2) 55%,transparent);background:color-mix(in srgb,var(--brand-2) 12%,transparent)}
+  #edBox.es{border-color:rgba(245,165,36,.5);background:rgba(245,165,36,.1)}
+  #edBox>svg{flex:none;width:20px;height:20px;fill:none;stroke:color-mix(in srgb,var(--brand-2) 55%,var(--ink));stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}#edBox.es>svg{stroke:#f5a524}
+  #edBox>div{flex:1;min-width:0}#edBox b{display:block;font-size:.9rem;line-height:1.25}#edBox small{display:block;margin-top:1px;font-size:.78rem;opacity:.78;line-height:1.35;overflow-wrap:anywhere}
+  .ed-b{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  #edBox .ed-p,#edBox .ed-s{position:relative;flex:none;width:auto;min-height:34px;margin:0;padding:0 14px;border-radius:999px;border:1px solid transparent;font:650 .84rem/1 var(--display,inherit);white-space:nowrap;cursor:pointer}
+  #edBox .ed-p{background:var(--brand-2);color:var(--fab-ink)}#edBox .ed-s{background:transparent;color:inherit;border-color:var(--line)}
+  /* El botón se ve chico, pero el dedo tiene 44 px para acertar */
+  #edBox .ed-p::after,#edBox .ed-s::after{content:"";position:absolute;inset:-6px 0}
+  #edBox .ed-l{display:inline-block;margin:0;padding:5px 0;min-height:0;width:auto;border:0;background:none;color:inherit;opacity:.78;font:500 .78rem/1.3 inherit;font-family:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+  #edBox button:active{transform:scale(.97)}#edBox button:focus-visible{outline:2px solid var(--brand-2);outline-offset:2px}
+  @media(max-width:389px){#edBox{gap:8px;padding-left:10px}#edBox .ed-p,#edBox .ed-s{padding:0 10px;font-size:.8rem}#edBox .ed-b{gap:5px}}
+  #edBox .peligro{background:#c9353a;color:#fff}
+  .ed-cam{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:5px;font-size:.88rem}.ed-cam li{overflow-wrap:anywhere}.ed-cam span{display:inline-block;min-width:92px;opacity:.72}.ed-cam s{opacity:.6}.ed-cam b{display:inline!important}
+  #ovMov .acciones.ed2{grid-template-columns:repeat(2,minmax(0,1fr))}#ovMov .acciones.ed3{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .mc{display:grid;gap:13px;padding:2px 0}.mc>.mch-m{margin:-6px 0 -8px}.mc .prec,.mc .prod-ya{margin:0}.mc .est{font-size:.8rem;padding:5px 11px}
+  .mc-t{color:var(--muted);font-size:.8rem;margin-bottom:-13px}
+  .mc-cab{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .mc-quien{margin-top:-9px}.mc-quien b{display:block;font-size:1.02rem;line-height:1.3;overflow-wrap:anywhere}.mc-quien small{display:block;margin-top:2px;color:var(--muted);font-size:.84rem;font-variant-numeric:tabular-nums}
+  .mc-dat{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:12px 16px;margin:0;padding:13px 0 0;border-top:1px solid var(--line)}
+  .mc-dat dt{color:var(--muted);font-size:.78rem;line-height:1.3}.mc-dat dd{margin:2px 0 0;font-size:.94rem;font-weight:600;line-height:1.3;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+  .mc-prod{padding-top:13px;border-top:1px solid var(--line)}.mc-prod h4{margin:0 0 4px;color:var(--muted);font-size:.78rem;font-weight:500}
+  #movDet .mc-prod .mch-p{border:0;padding:0}#movDet .mc-prod .mch-p>div{grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:14px;padding:6px 0;font-size:.92rem}
+  #movDet .mc-prod .mch-p .mas{display:none}#movDet .mc-prod .mch-p.todos .mas{display:grid}
+  .mc-n{line-height:1.35;overflow-wrap:anywhere}.mc-n small{display:block;color:var(--muted);font-size:.8rem;font-variant-numeric:tabular-nums}.mc-prod .num{font-weight:600;white-space:nowrap}
+  .mch-v{justify-self:start;min-height:40px;padding:0;border:0;background:none;color:var(--ink);font-weight:600;font-size:.86rem;font-family:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+  .mc-bot{display:flex;gap:8px}.mc-bot>*{flex:1 1 0;min-width:0;min-height:44px;margin:0;padding:0 8px;display:flex;align-items:center;justify-content:center;font-size:.9rem;text-decoration:none;white-space:nowrap}
+  #movDet .mch-m .tl{padding:5px 0;font-size:.88rem}#movDet .mch-m .tl>span:first-child{color:var(--muted)}#movDet .mch-m .tl>span:last-child{text-align:right}
+  @media(max-width:1099px){#ovMov .acciones button{justify-content:center;align-content:center;gap:6px;min-height:68px;padding:10px 2px;font-size:.82rem;line-height:1.2;letter-spacing:-.01em;white-space:nowrap}#ovMov .acciones button span{font-size:inherit}}
+  body.ed-usr #facAcc [data-fa="borrar"]{display:none}
+  .swipe .acc button span{white-space:normal;line-height:1.1;text-align:center}
+  </style>`);
+  const ap=aplicarPermisos;aplicarPermisos=function(){const x=ap.apply(this,arguments);document.body.classList.toggle("ed-usr",!!sesion&&!sesion.admin);try{if(!$("ovMov").hidden&&movSel)caja(movSel);pintarAvisos()}catch(e){}return x};
+  document.body.classList.toggle("ed-usr",!!sesion&&!sesion.admin);
+})();
+
+/* v161: en computadora la fecha del comprobante va grande, a la derecha del número */
+(function(){
+  const lab=$("fecha").closest("label"),tit=$("facTit"),fl=facLugar;
+  const pon=()=>{const pc=MQ_TAB.matches&&!!tit;lab.classList.toggle("fec-g",pc);if(pc)tit.append(lab)};
+  facLugar=function(){const x=fl.apply(this,arguments);pon();return x};
+  MQ_TAB.addEventListener("change",pon);pon();
+  document.head.insertAdjacentHTML("beforeend",`<style id="fecha161">@media(min-width:1100px){
+  #f.fac .fac-tit{grid-template-columns:minmax(0,1fr) auto;column-gap:28px;align-items:end}
+  #f.fac .fac-tit #facClase{grid-area:1/1}#f.fac .fac-tit #lblNro{grid-area:2/1}
+  #f.fac .fac-tit .fec-g{grid-area:1/2/3/3;display:grid;gap:2px;margin:0;font-size:.88rem;font-weight:600;color:var(--muted);text-transform:none;letter-spacing:0}
+  #f.fac .fec-g #fecha{width:auto;font:800 1.45rem/1.2 var(--display);letter-spacing:-.01em;font-variant-numeric:tabular-nums;color:var(--ink);padding:4px 0;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none}
+  #f.fac .fec-g #fecha:hover{border-color:var(--muted)}#f.fac .fec-g #fecha:focus{border-color:var(--brand-2);outline:none}
+  }</style>`);
 })();
 </script>
 </body>
