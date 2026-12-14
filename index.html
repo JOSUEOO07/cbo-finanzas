@@ -13253,7 +13253,7 @@ document.head.insertAdjacentHTML("beforeend",`<style id="mascota164">
 .mz-capa{position:absolute;inset:0;pointer-events:none;z-index:4;margin:0}
 .mz{position:absolute;left:0;top:0;width:141px;height:132px;will-change:transform;pointer-events:none;outline:none}
 .mz>svg{width:141px;height:131.6px;overflow:visible;display:block}
-.mz .mz-t{pointer-events:visiblePainted;cursor:grab;touch-action:none;-webkit-tap-highlight-color:transparent}
+.mz .mz-t{pointer-events:visiblePainted;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 .mz.mano .mz-t{cursor:grabbing}
 .mz:focus-visible .mz-t{filter:drop-shadow(0 0 3px var(--brand-2))}
 .mz-n{transition:transform .5s cubic-bezier(.23,1,.32,1);transform-origin:80% 100%}.mz-n.golpe{transition-duration:.09s;transform:translateX(-5px) rotate(-2.2deg)}
@@ -13314,9 +13314,13 @@ function poner(k){
   const mira=e=>{const r=el.getBoundingClientRect(),X=e.clientX-r.left-70,Y=e.clientY-r.top-38,d=Math.hypot(X,Y)||1,f=Math.min(1,d/80);mx=X/d*f;my=Y/d*f;ult=performance.now()};
   addEventListener("pointermove",mira,{passive:true,...sg});addEventListener("pointerdown",e=>{mira(e);uso=performance.now();if(m.duerme&&!tg.length)m.duerme=0},{passive:true,...sg});
   let dx=0,dy=0,px=0,py=0,id=null,movio=false;const T=el.querySelector(".mz-t");
+  // En el celular, touch-action no vale sobre un dibujo: sin esto la página se desplaza y suelta a la mascota, o cambia de mes
+  T.addEventListener("touchstart",e=>{if(e.cancelable)e.preventDefault();e.stopPropagation()},{passive:false,...sg});T.addEventListener("contextmenu",e=>e.preventDefault(),sg);
   T.addEventListener("pointerdown",e=>{if(id!=null||e.button>0)return;e.preventDefault();id=e.pointerId;try{T.setPointerCapture(id)}catch(_){}const u=ud.getBoundingClientRect();px=e.clientX;py=e.clientY;dx=x-(e.clientX-u.left);dy=y-(e.clientY-u.top);movio=false;rastro=[]},sg);
   T.addEventListener("pointermove",e=>{if(e.pointerId!==id)return;if(!movio&&Math.hypot(e.clientX-px,e.clientY-py)<8)return;if(!movio){movio=true;modo="mano";rep=null;meta=vuelta=null;s.dir=1;calma();m.susto=1;el.classList.add("mano")}const u=ud.getBoundingClientRect();x=lim(e.clientX-u.left+dx,30,W-30);y=Math.max(20,e.clientY-u.top+dy);rastro.push([performance.now(),x,y]);if(rastro.length>6)rastro.shift()},sg);
-  const fin=e=>{if(e.pointerId!==id)return;id=null;el.classList.remove("mano");if(!movio){if(e.type=="pointerup")tocar();return}const a=rastro[0],b=rastro[rastro.length-1],dt=b&&a?Math.max(16,performance.now()-a[0])/1000:1;vx=b?lim((b[1]-a[1])/dt,-900,900):0;vy=b?lim((b[2]-a[2])/dt,-900,900):0;modo="aire"};
+  const fin=e=>{if(e.pointerId!==id)return;id=null;el.classList.remove("mano");if(!movio){if(e.type=="pointerup")tocar();return}const a=rastro[0],b=rastro[rastro.length-1],dt=b&&a?Math.max(16,performance.now()-a[0])/1000:1;vx=b?lim((b[1]-a[1])/dt,-900,900):0;vy=b?lim((b[2]-a[2])/dt,-900,900):0;modo="aire";
+    // Si abajo ya no hay tarjeta a la vista, salta a la última visible en vez de perderse detrás de la barra
+    const o=ud.getBoundingClientRect().top,tope=innerHeight-(innerWidth<=800?110:20),vis=reps.filter(r=>r.y+o>40&&r.y+o<tope);if(vis.length&&!vis.some(r=>r.y>=y)){const r=vis.reduce((p,q)=>q.y>p.y?q:p);vx=0;vy=-Math.sqrt(2*A.g*(y-r.y+40))}};
   for(const ev of ["pointerup","pointercancel","lostpointercapture"])T.addEventListener(ev,fin,sg);
   el.addEventListener("keydown",e=>{if(e.key=="Enter"||e.key==" "){e.preventDefault();tocar()}},sg);
   try{if(A.tam)m.tam=s.tam=A.tam(datos())}catch(e){}
@@ -13359,9 +13363,9 @@ if(ador){ador.insertAdjacentHTML("afterend",`<details class="cfg-item" data-cfg=
   c.querySelectorAll("[data-mz],[data-fies]").forEach(b=>{const A=MZ[b.dataset.mz||FIESTA[b.dataset.fies]];if(A)A.pinta(n=>b.querySelector(`[data-p="${n}"]`),Object.assign(base0(),{mini:1}))});
   c.addEventListener("click",e=>{const b=e.target.closest("[data-mz]"),f=e.target.closest("[data-f]");if(b)elegir(b.dataset.mz);if(f){guardar({fies:+f.dataset.f,salto:""});revisar()}})}
 /* En los días de una fiesta sale su mascota; la que elijas en Ajustes queda guardada y vuelve al terminar */
-// Solo con los adornos de temporada activados y en su fecha; si hay una temporada fijada, tiene que ser la de hoy
+// Solo con los adornos de temporada activados: la festividad elegida a mano o, en automático, la de la fecha
 let prueba="";
-function fiestaYa(){try{if(ajustes.adornos===0)return null;if(prueba)return ADOR_F.find(f=>f[0]===prueba);const f=adorHoy();return f&&(!adorVista||adorVista===f[0])?f:null}catch(e){return null}}
+function fiestaYa(){try{if(ajustes.adornos===0)return null;if(prueba)return ADOR_F.find(f=>f[0]===prueba);return adorVista?ADOR_F.find(f=>f[0]===adorVista):adorHoy()}catch(e){return null}}
 const propia=()=>{const q=leer().quien;return q==="no"||MZ[q]?q:"murcielago"};
 function toca(){const k=base();return forma&&parDe(k)&&PAR[k]===forma?forma:k}
 function base(){const g=leer(),q=propia(),f=fiestaYa();return q!=="no"&&g.fies!==0&&f&&FIESTA[f[0]]?FIESTA[f[0]]:q}
