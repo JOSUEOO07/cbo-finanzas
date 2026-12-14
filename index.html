@@ -13126,16 +13126,18 @@ if(ador){ador.insertAdjacentHTML("afterend",`<details class="cfg-item" data-cfg=
   c.querySelectorAll("[data-mz],[data-fies]").forEach(b=>{const A=MZ[b.dataset.mz||FIESTA[b.dataset.fies]];if(A)A.pinta(n=>b.querySelector(`[data-p="${n}"]`),Object.assign(base0(),{mini:1}))});
   c.addEventListener("click",e=>{const b=e.target.closest("[data-mz]"),f=e.target.closest("[data-f]");if(b)elegir(b.dataset.mz);if(f){guardar({fies:+f.dataset.f,salto:""});revisar()}})}
 /* En los días de una fiesta sale su mascota; si ese día eliges otra, se respeta hasta la fiesta siguiente */
-function fiestaYa(){try{return adorVista?ADOR_F.find(f=>f[0]===adorVista):adorHoy()}catch(e){return null}}
+// Solo con los adornos de temporada activados y en su fecha; si hay una temporada fijada, tiene que ser la de hoy
+let prueba="";
+function fiestaYa(){try{if(ajustes.adornos===0)return null;if(prueba)return ADOR_F.find(f=>f[0]===prueba);const f=adorHoy();return f&&(!adorVista||adorVista===f[0])?f:null}catch(e){return null}}
 const propia=()=>{const q=leer().quien;return q==="no"||MZ[q]?q:"murcielago"};
 function toca(){const k=base();return forma&&parDe(k)&&PAR[k]===forma?forma:k}
 function base(){const g=leer(),q=propia(),f=fiestaYa();return q!=="no"&&g.fies!==0&&f&&FIESTA[f[0]]&&g.salto!==f[0]?FIESTA[f[0]]:q}
 function revisar(){const k=toca();if((MZ[k]?k:null)!==actual)poner(k);else pintarOps()}
 function pintarOps(){const g=leer(),q=propia(),f=fiestaYa(),de=!!f&&!!actual&&toca()===actual&&(actual===FIESTA[f[0]]||PAR[FIESTA[f[0]]]===actual)&&actual!==q;
   document.querySelectorAll(".mz-ops [data-mz]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.mz===(de?"":actual||"no"))));document.querySelectorAll(".mz-ops [data-fies]").forEach(b=>b.classList.toggle("hoy",de&&b.dataset.fies===f[0]));document.querySelectorAll("#mzSeg [data-f]").forEach(b=>b.setAttribute("aria-pressed",String((g.fies===0?0:1)===+b.dataset.f)));
-  const v=document.getElementById("cfgv-mascota"),h=document.getElementById("mzHoy");if(v)v.textContent=actual?MZ[actual].n+(de?" · "+f[1]:""):"Ninguna";if(h)h.textContent=de?`Ahora: ${MZ[actual].n}. Después vuelve ${MZ[q].n}.`:"La de la fiesta sale sola y después vuelve la tuya."}
+  const v=document.getElementById("cfgv-mascota"),h=document.getElementById("mzHoy");if(v)v.textContent=actual?MZ[actual].n+(de?" · "+f[1]:""):"Ninguna";if(h)h.textContent=ajustes.adornos===0?"Los adornos de temporada están desactivados: queda la tuya.":de?`Ahora: ${MZ[actual].n}. Después vuelve ${MZ[q].n}.`:"La de la fiesta sale sola y después vuelve la tuya."}
 function elegir(k){const f=fiestaYa();guardar({quien:k,salto:f?f[0]:""});poner(k)}
-window.mascotaCBO={rival(n){rivN=n},elegir,deFiesta(){const q=propia();guardar({fies:1,salto:"",quien:q==="no"?"murcielago":q});revisar()},ver:poner};
+window.mascotaCBO={rival(n){rivN=n},prueba(k){prueba=k||""},elegir,deFiesta(){const q=propia();guardar({fies:1,salto:"",quien:q==="no"?"murcielago":q});revisar()},ver:poner};
 if(typeof pintarAdornos==="function"){const o=pintarAdornos;pintarAdornos=function(){const r=o.apply(this,arguments);try{revisar()}catch(e){console.warn(e)}return r}}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)revisar()});
 poner(toca());
