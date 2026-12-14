@@ -9942,7 +9942,97 @@ function ganMes(m,t){const S=sumas(delMes(m)),sun=t?t.tot:0,g={};S.gas.forEach(r
 // Reparte 100 cuadritos según el monto, sin que sobre ni falte ninguno
 function ganCien(L){const tot=L.reduce((a,x)=>a+x[1],0);if(!(tot>0))return [];const R=L.map(x=>({n:x[0],c:x[2],v:x[1],q:x[1]/tot*100}));R.forEach(x=>x.k=Math.floor(x.q));
   let f=100-R.reduce((a,x)=>a+x.k,0);R.slice().sort((a,b)=>(b.q-b.k)-(a.q-a.k)).forEach(x=>{if(f>0){x.k++;f--}});return R}
-const GAN_CARA={bien:'<circle cx="32" cy="32" r="28"/><path d="M21 26v2M43 26v2M20 38c3 7 21 7 24 0"/>',ojo:'<circle cx="32" cy="32" r="28"/><path d="M21 26v2M43 26v2M22 41h20"/>',mal:'<circle cx="32" cy="32" r="28"/><path d="M21 26v2M43 26v2M20 44c3-7 21-7 24 0"/>',nada:'<circle cx="32" cy="32" r="28"/><path d="M32 18v16M32 43v2"/>'};
+// v167: carita viva de ¿Gano o pierdo? Come monedas si ganas, hace equilibrio si estás casi en cero y se le van volando si pierdes
+const ganCara=(()=>{
+  const N="http://www.w3.org/2000/svg",quieto=matchMedia("(prefers-reduced-motion: reduce)"),S=Math.sin,P=Math.PI,lim=(v,a,b)=>v<a?a:v>b?b:v,su=v=>{v=lim(v,0,1);return v*v*(3-2*v)};
+  const moneda='<circle r="7.5" fill="#F6C445" stroke="#9A6A10" stroke-width="1.2"/><path d="M-4.6-3.4A5.8 5.8 0 0 1 2-5.4" fill="none" stroke="#FFF0B8" stroke-width="1.3" stroke-linecap="round"/><text y="2.7" text-anchor="middle" font-size="7.6" font-weight="800" fill="#6B4505">S/</text>';
+  // Reposo de cada ánimo: curva y abertura de la boca, ancho, onda, ojos, ojos felices, cejas (alto y giro)
+  const ANIMO={bien:{c:11,a:3,w:15,o:0,ojo:1,fel:0,cy:-1,ca:7},ojo:{c:0,a:0,w:11,o:3,ojo:1.08,fel:0,cy:-2,ca:13},mal:{c:-9,a:0,w:12,o:0,ojo:.86,fel:0,cy:0,ca:22},nada:{c:3,a:0,w:6,o:0,ojo:.07,fel:1,cy:1,ca:5}};
+  let svg,q={},e="",p={},v={},t=0,cic=0,golpe=0,toque=-9,lluvia=[],marco=0,antes=0,ve=false,px=0,py=0,pt=-9,giro=0;
+  const M=k=>q[k];
+  function hacer(){
+    svg=document.createElementNS(N,"svg");svg.setAttribute("viewBox","-40 -40 80 80");svg.setAttribute("aria-hidden","true");
+    svg.innerHTML=`<defs><radialGradient id="ganLuz" cx=".36" cy=".24" r=".85"><stop offset="0" class="gc1"/><stop offset=".55" class="gc2"/><stop offset="1" class="gc3"/></radialGradient></defs>
+      <ellipse data-q="som" cy="43" rx="22" ry="3.4" class="gcs"/><g data-q="atras"></g>
+      <g data-q="cab"><circle r="34" fill="url(#ganLuz)" class="gcb"/><path d="M-25-14A29 29 0 0 1-6-28" class="gcl"/>
+        <g data-q="cara"><g class="gcf"><path data-q="c1"/><path data-q="c2"/></g>
+        <g data-q="abi"><g data-q="o1"><ellipse rx="4.6" ry="6.4"/><circle cx="1.5" cy="-2.3" r="1.5"/></g><g data-q="o2"><ellipse rx="4.6" ry="6.4"/><circle cx="1.5" cy="-2.3" r="1.5"/></g></g>
+        <g data-q="fel" class="gcf"><path d="M-17.5-4Q-12-11.5-6.5-4"/><path d="M6.5-4Q12-11.5 17.5-4"/></g>
+        <path data-q="boca" class="gcm"/></g></g>
+      <g data-q="lag"></g><g data-q="sud"></g><g data-q="mon"><g data-q="ala" class="gca"><path data-q="a1" d="M-6-1C-12-9-19-9-21-5C-17-4-18-1-14 0C-15 3-10 4-6 2Z"/><path data-q="a2" d="M6-1C12-9 19-9 21-5C17-4 18-1 14 0C15 3 10 4 6 2Z"/></g>${moneda}</g>
+      <g data-q="zzz" class="gcz"><text>z</text><text>z</text><text>z</text></g><g data-q="llu"></g>`;
+    svg.querySelectorAll("[data-q]").forEach(n=>q[n.dataset.q]=n);
+    const gota='<path d="M0-5C3-1 4 1 4 3A4 4 0 0 1-4 3C-4 1-3-1 0-5Z" class="gcg"/>';q.lag.innerHTML=gota;q.sud.innerHTML=gota;
+    for(let i=0;i<9;i++){const g=document.createElementNS(N,"g");g.innerHTML=moneda;g.style.opacity=0;q.llu.appendChild(g)}
+    new IntersectionObserver(r=>{ve=r[r.length-1].isIntersecting;if(ve)andar()}).observe(svg);
+    document.addEventListener("visibilitychange",()=>{if(!document.hidden)andar()});
+    quieto.addEventListener("change",()=>{if(quieto.matches)posar();else andar()});
+    // En computadora mira el puntero; en el celular, el lugar donde tocas
+    const mira=x=>{px=x.clientX;py=x.clientY;pt=t};addEventListener("pointermove",x=>{if(ve&&x.pointerType==="mouse")mira(x)},{passive:true});addEventListener("pointerdown",x=>{if(ve)mira(x)},{passive:true});
+  }
+  const pon2=(n,x,y,g,s,o)=>{n.setAttribute("transform",`translate(${x.toFixed(2)} ${y.toFixed(2)}) rotate(${(g||0).toFixed(1)}) scale(${(s==null?1:s).toFixed(3)})`);n.style.opacity=o==null?1:lim(o,0,1).toFixed(2)};
+  function dibuja(){
+    const b=p,y=b.y,cur=b.c,on=b.o,ab=Math.max(0,b.a),w=b.w,my=12;
+    M("cab").setAttribute("transform",`translate(${b.x.toFixed(2)} ${(y+34).toFixed(2)}) rotate(${b.g.toFixed(2)}) scale(${(1+b.s*.5).toFixed(3)} ${(1-b.s).toFixed(3)}) translate(0 -34) rotate(${giro.toFixed(1)})`);M("fel").firstChild.setAttribute("d",e==="nada"?"M-17.5-6Q-12-.5-6.5-6":"M-17.5-4Q-12-11.5-6.5-4");M("fel").lastChild.setAttribute("d",e==="nada"?"M6.5-6Q12-.5 17.5-6":"M6.5-4Q12-11.5 17.5-4");
+    M("cara").setAttribute("transform",`translate(${(b.gx*2.6).toFixed(2)} ${(b.gy*2.2).toFixed(2)})`);
+    [["o1",-12],["o2",12]].forEach(([k,x],i)=>{const h=Math.max(.06,b.ojo*(i?1-b.gui:1));M(k).setAttribute("transform",`translate(${(x+b.gx*2.6).toFixed(2)} ${(-6+b.gy*2.6).toFixed(2)}) scale(1 ${h.toFixed(3)})`)});
+    M("abi").style.opacity=lim(1-b.fel*1.6,0,1);M("fel").style.opacity=lim(b.fel*1.6-.6,0,1);
+    M("c1").setAttribute("d",`M-17.5 ${(-17+b.cy+b.ca*.16).toFixed(2)}L-7.5 ${(-17+b.cy-b.ca*.16).toFixed(2)}`);M("c2").setAttribute("d",`M17.5 ${(-17+b.cy+b.ca*.16).toFixed(2)}L7.5 ${(-17+b.cy-b.ca*.16).toFixed(2)}`);
+    const a1=my-cur*.25,u=cur,d=cur+ab*1.5,f=n=>n.toFixed(2);
+    M("boca").setAttribute("d",`M${f(-w)} ${f(a1)}C${f(-w*.45)} ${f(a1+u*.8-on)} ${f(w*.45)} ${f(a1+u*.8+on)} ${f(w)} ${f(a1)}C${f(w*.5)} ${f(a1+d+on)} ${f(-w*.5)} ${f(a1+d-on)} ${f(-w)} ${f(a1)}Z`);
+    M("som").setAttribute("rx",f(lim(22+y*.25+b.s*10,8,28)));M("som").style.opacity=lim(1+y*.018,.25,1);
+  }
+  function cuadro(ah){
+    marco=0;if(!ve||document.hidden||quieto.matches||!svg.isConnected){antes=0;return}
+    const dt=lim(antes?(ah-antes)/1000:.016,.001,.05);antes=ah;t+=dt;cic+=dt;
+    const o={...ANIMO[e],x:0,y:0,g:0,s:0,gx:0,gy:0,gui:0},r=t-toque;let mo=null,la=null,sd=null,alas=0,duro=1;
+    // Parpadeo suelto, cada tanto
+    const pa=t%3.7;if(e!=="nada"&&pa<.13)o.ojo=.06;
+    o.s=S(t*2.1)*.012;
+    if(e==="bien"){
+      // Cada vuelta le cae una moneda, abre la boca y se la come
+      const c=cic%4.6,n=Math.floor(cic/4.6);
+      if(c<1){const k=c,x=34*(1-k)*(1-k*.2),yy=-66+(80*k*k);mo=[x,yy,k*300,c>.9?(1-c)*10:1,c*6];o.gx=lim(x/26,-1,1);o.gy=lim((yy+6)/34,-1,1);if(c>.35){o.a=9;o.c=8;o.w=12;o.cy=-3}duro=1.7}
+      else if(c<1.25){o.a=0;o.c=5;o.w=9;o.s=.13;o.fel=1;if(golpe!==n+1){golpe=n+1;v.s=2.2}}
+      else if(c<2.5){o.fel=1;o.c=13;o.a=4;o.w=16;o.y=-Math.abs(S((c-1.25)*P/.62))*5*(1-(c-1.25)/1.6);o.g=S((c-1.25)*5)*4}
+      else{o.gx=.9;o.gy=.15;if(n%2&&c>3.2&&c<3.6){o.gui=1;o.c=13;o.g=5}}
+    }else if(e==="ojo"){
+      // Una moneda rueda sobre su cabeza y él la equilibra
+      const susto=su(S(t*.55)*2-1),a=(S(t*1.35)*.2+S(t*2.3)*.07)*(1+susto*.75),al=r<1.1?Math.max(0,S(r/1.1*P))*30:0;
+      o.g=-a*34;o.x=a*9;duro=1.5;mo=[o.x+S(a+o.g*P/180*.3)*41,34-75*Math.cos(a)-al+(p.y||0),a*330+al*12,1,1];
+      o.gx=lim(a*3.4,-1,1);o.gy=-.95;o.o=3+S(t*9)*(.5+susto);o.ojo=1.08+susto*.22;o.cy=-2-susto*3;
+      const c=t%3.4;if(c<1.5)sd=[25+c*2,-20+c*c*13,-12,su(c*3)*.95,(1.5-c)*3];
+    }else if(e==="mal"){
+      // La plata se le va volando; la mira irse, suspira y llora
+      const c=cic%5.4;o.y=2;o.g=-3;
+      if(c<2.3){const k=c/2.3;mo=[-6+44*k*k+S(c*7)*3,-30-46*k,S(c*7)*10,su(c*4),su(c*4)*(1-su((k-.72)*3.6))];alas=1;o.gx=lim((mo[0]-2)/26,-1,1);o.gy=-.9;o.cy=-3;o.g=4*k;o.ojo=1.05;o.c=-5;if(k>.35){o.a=2;o.w=8}}
+      else{const z=c-2.3;o.gy=.75;o.gx=-.2;o.s=z<.9?-.035*S(z/.9*P):.03;o.y=3;o.g=-5;o.c=-10+S(t*13)*.8;o.ojo=.62;if(z>.5&&z<2.2){const h=z-.5;la=[-15,-1+h*h*17,0,su(h*3),(1.7-h)*3]}}
+    }else{
+      // Sin datos: duerme
+      o.s=S(t*1.5)*.028;o.g=6+S(t*.75)*2;o.y=2;if(r<1.6){o.fel=0;o.ojo=.9;o.gui=.95;o.g=0;o.c=0;o.gx=S(r*4)}
+    }
+    // Sigue al puntero o al dedo un momento
+    if(t-pt<1.6&&e!=="nada"&&!(e==="bien"&&cic%4.6<2.5)){const z=svg.getBoundingClientRect(),dx=px-z.left-z.width/2,dy=py-z.top-z.height/2,l=Math.hypot(dx,dy)||1,m=Math.min(1,l/z.width);o.gx=dx/l*m;o.gy=dy/l*m}
+    // Reacción al tocarla
+    if(r<1.15){if(e==="bien"){o.y=-S(lim(r/.75,0,1)*P)*20;o.fel=1;o.c=14;o.a=6;o.w=17;mo=null;if(r<.1)o.s=.14;duro=2.2}
+      else if(e==="ojo"){o.ojo=1.3;o.cy=-5;o.a=9;o.w=6;o.c=-4;o.o=0}
+      else if(e==="mal"){o.g=S(r*17)*13*(1-r/1.15);o.ojo=.06;o.ca=26;o.a=4;o.c=-11;la=null;duro=2.4}}
+    const R=140*duro*duro,D=15*duro;for(const k in o){if(p[k]==null){p[k]=o[k];v[k]=0}const A=k==="ojo"||k==="gui"||k==="fel"?3.2:1;v[k]+=((o[k]-p[k])*R*A-v[k]*D*Math.sqrt(A)*1.15)*dt;p[k]+=v[k]*dt;if(!isFinite(p[k])){p[k]=o[k];v[k]=0}}
+    giro=e==="bien"&&r<.8?360*su(r/.8):0;
+    dibuja();
+    if(mo)pon2(M("mon"),mo[0],mo[1],alas?mo[2]*.6:mo[2],mo[3],mo[4]);else M("mon").style.opacity=0;
+    M("ala").style.display=alas?"":"none";if(alas){const k=(.55+.45*S(t*22)).toFixed(2);M("a1").setAttribute("transform",`scale(1 ${k})`);M("a2").setAttribute("transform",`scale(1 ${k})`)}
+    if(la)pon2(M("lag"),p.x+la[0],p.y+la[1],0,.8*la[3],la[4]);else M("lag").style.opacity=0;
+    if(sd)pon2(M("sud"),sd[0],sd[1],sd[2],.85*sd[3],sd[4]);else M("sud").style.opacity=0;
+    [...M("zzz").children].forEach((n,i)=>{const k=(t/3+i/3)%1;pon2(n,20+k*16+S(k*6+i)*3,-22-k*30,10,.6+k*.8,e==="nada"&&r>1.6?S(k*P):0)});
+    [...M("llu").children].forEach((n,i)=>{const m=lluvia[i];if(!m){n.style.opacity=0;return}m.t+=dt;m.vy+=170*dt;m.x+=m.vx*dt;m.y+=m.vy*dt;if(m.t>1.15)lluvia[i]=null;pon2(n,m.x,m.y,m.t*m.vx*7,.85,(1.15-m.t)*4)});
+    marco=requestAnimationFrame(cuadro)}
+  // Con «reducir movimiento» se queda quieta, pero con su gesto
+  function posar(){p={...ANIMO[e],x:0,y:0,g:0,s:0,gx:0,gy:0,gui:0};v={};for(const k in p)v[k]=0;dibuja();["mon","lag","sud","zzz","llu"].forEach(k=>M(k).style.opacity=0)}
+  function andar(){if(quieto.matches){posar();return}if(!marco&&ve)marco=requestAnimationFrame(cuadro)}
+  return {
+    pon(x,el){const b=el.querySelector(".gan-cara");if(!b)return;if(!svg)hacer();if(x!==e){e=x;cic=0;golpe=0;toque=-9;lluvia=[];if(!p.w){posar()}M("llu").style.opacity=M("zzz").style.opacity=1}b.replaceChildren(svg);if(quieto.matches)posar();else andar()},
+    toca(){if(quieto.matches||!svg)return;toque=t;cic=e==="bien"?2.6:0;if(e==="bien")lluvia=[...Array(9)].map((_,i)=>({x:(i-4)*3,y:-14,vx:(i-4)*13+Math.random()*8-4,vy:-70-Math.random()*45,t:0}))}}})();
 function ganPintar(){
   const el=$("ganoApp");if(!el||seccion!=="gano")return;
   const hoyM=hoyISO.slice(0,7),anio=mes.slice(0,4),fin=anio+"-12"<hoyM?anio+"-12":hoyM,T=impuestos(mes>fin?mes:fin).porMes,x=ganMes(mes,T[mes]),mA=addMes(mes,-1),a=ganMes(mA,T[mA]);
@@ -9950,7 +10040,7 @@ function ganPintar(){
   const TIT={bien:vivo?"Vas ganando":"Ganaste",ojo:vivo?"Vas casi en cero":"Casi en cero",mal:vivo?"Vas perdiendo":"Perdiste",nada:"Aún no hay datos"}[x.e];
   const frase=x.e==="nada"?`No hay ingresos ni gastos registrados en ${nom}.`:x.ut<0?(S.sI>0?`Salió ${fmt(-x.ut)} más de lo que entró.`:`Hubo gastos, pero no entró ningún ingreso.`):`De cada S/ 100 que entraron, te ${vivo?"van quedando":"quedaron"} S/ ${q}.`;
   const d=x.hay&&a.hay?r2(x.ut-a.ut):null;
-  const hero=`<section class="gan-hero gan-${x.e}" aria-live="polite"><svg class="gan-cara" viewBox="0 0 64 64" aria-hidden="true">${GAN_CARA[x.e]}</svg><div><p class="gan-k">${titulo(nom)} ${anio}${vivo?" · mes en curso":""}</p><h2>${TIT}</h2>${x.hay?`<p class="gan-m">${fmt(Math.abs(x.ut))}</p>`:""}<p class="gan-f">${frase}</p>${d!=null&&Math.abs(d)>=1?`<p class="gan-d">${d>0?"▲":"▼"} ${fmt0(Math.abs(d))} ${d>0?"mejor":"peor"} que ${nomA}${vivo?" completo":""}</p>`:""}${x.e==="nada"&&mes<=hoyM&&!secOculta("movimientos")?`<button type="button" class="btn" data-gan="reg">Registrar un movimiento</button>`:""}</div></section>`;
+  const hero=`<section class="gan-hero gan-${x.e}" aria-live="polite"><button type="button" class="gan-cara" data-gan="cara" aria-label="Carita: ${TIT}. Toca para que reaccione"></button><div><p class="gan-k">${titulo(nom)} ${anio}${vivo?" · mes en curso":""}</p><h2>${TIT}</h2>${x.hay?`<p class="gan-m">${fmt(Math.abs(x.ut))}</p>`:""}<p class="gan-f">${frase}</p>${d!=null&&Math.abs(d)>=1?`<p class="gan-d">${d>0?"▲":"▼"} ${fmt0(Math.abs(d))} ${d>0?"mejor":"peor"} que ${nomA}${vivo?" completo":""}</p>`:""}${x.e==="nada"&&mes<=hoyM&&!secOculta("movimientos")?`<button type="button" class="btn" data-gan="reg">Registrar un movimiento</button>`:""}</div></section>`;
   // Camino del dinero: cada gasto le quita un pedazo a lo que entró
   const base=Math.max(S.sI,x.sale,1),w=v=>Math.max(0,v/base*100).toFixed(2);let pos=Math.max(S.sI,x.sale);
   const fila=(k,n,v,c,iz,sg,L,sub)=>{const ab=ganAb===k;return `<div class="gan-fila"><button type="button" data-gan="ab" data-k="${escA(k)}" aria-expanded="${ab}"><span class="gan-n"><i style="background:${c}"></i>${esc(n)}</span><b>${sg}${fmt0(v)}</b><span class="gan-riel"><i style="left:${iz}%;width:${w(v)}%;background:${c}"></i></span></button>${ab?`<div class="gan-det">${sub||""}${L.slice().sort((p,r)=>r.monto-p.monto).slice(0,8).map(r=>`<div><span><b>${esc(titulo(r.desc||"Sin nombre"))}</b><small>${fechaCorta(r.fecha)} · ${esc(r.categoria||"Sin categoría")}</small></span><b>${fmt(r.monto)}</b></div>`).join("")}${L.length>8?`<p class="hint">Y ${L.length-8} más.</p>`:""}${L.length&&!secOculta("movimientos")?`<button type="button" class="btnlink" data-gan="${k==="in"?"verin":"verga"}">Ver en Movimientos ›</button>`:""}</div>`:""}</div>`};
@@ -9975,12 +10065,12 @@ function ganPintar(){
   const A=[...Array(12)].map((_,i)=>{const m=`${anio}-${pad(i+1)}`;return m>hoyM?{m,e:"fut"}:ganMes(m,T[m])}),con=A.filter(y=>y.hay),tot=con.reduce((s,y)=>s+y.ut,0),gm=con.filter(y=>y.ut>=0).length;
   const ano=`<section class="panel gan-ano"><div class="ph"><h2>Tu ${anio}, mes a mes</h2><span class="hint">${con.length?`${gm} ${gm===1?"mes":"meses"} sin perder y ${con.length-gm} con pérdida`:"Sin datos"}</span></div><div class="gan-meses">${A.map((y,i)=>`<button type="button" class="gan-${y.e}" data-gan="mes" data-m="${y.m}"${y.e==="fut"?" disabled":""} aria-pressed="${y.m===mes}"><small>${MESES[i].slice(0,3)}</small><b>${y.hay?(y.ut<0?"−":"")+ganK(y.ut):"—"}</b></button>`).join("")}</div>${con.length?`<div class="gan-fin gan-${tot<0?"mal":"bien"}"><span>En el año ${tot<0?"pierdes":"te queda"}</span><b>${fmt(Math.abs(tot))}</b></div>`:""}</section>`;
   const ley=`<p class="gan-ley"><span class="gan-bien"><i></i>Gana: quedan S/ 10 o más de cada S/ 100</span><span class="gan-ojo"><i></i>Casi en cero: quedan menos de S/ 10</span><span class="gan-mal"><i></i>Pierde: salió más de lo que entró</span></p>`;
-  el.innerHTML=hero+(x.hay?`<div class="gan-g">${camino}<div class="gan-col">${cien}${mirar}${entra}</div></div>`:"")+ano+ley}
+  el.innerHTML=hero+(x.hay?`<div class="gan-g">${camino}<div class="gan-col">${cien}${mirar}${entra}</div></div>`:"")+ano+ley;ganCara.pon(x.e,el)}
 const ganK=n=>{n=Math.abs(n);return n>=1000?(n/1000).toFixed(n>=99950?0:1).replace(".0","")+"k":String(Math.round(n))};
 (function(){
   const el=$("ganoApp");if(!el)return;TITULOS.gano="¿Gano o pierdo?";
   el.addEventListener("click",e=>{const b=e.target.closest("[data-gan]");if(!b)return;const k=b.dataset.gan;
-    if(k==="ab"){ganAb=ganAb===b.dataset.k?"":b.dataset.k;const y=scrollY;ganPintar();scrollTo(0,y);const n=[...el.querySelectorAll('[data-gan="ab"]')].find(z=>z.dataset.k===b.dataset.k);if(n)n.focus({preventScroll:true})}
+    if(k==="cara")ganCara.toca();else if(k==="ab"){ganAb=ganAb===b.dataset.k?"":b.dataset.k;const y=scrollY;ganPintar();scrollTo(0,y);const n=[...el.querySelectorAll('[data-gan="ab"]')].find(z=>z.dataset.k===b.dataset.k);if(n)n.focus({preventScroll:true})}
     else if(k==="mes"){mes=b.dataset.m;ganAb="";render();scrollTo({top:0,behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"})}
     else if(k==="reg")openF();else if(k==="verin")verMov("ingreso");else if(k==="verga")verMov("gasto")});
   const R=render;render=function(){const r=R.apply(this,arguments);try{ganPintar()}catch(e){console.error(e)}return r};
@@ -9989,7 +10079,12 @@ const ganK=n=>{n=Math.abs(n);return n>=1000?(n/1000).toFixed(n>=99950?0:1).repla
   #ganoApp{display:grid;gap:14px}#ganoApp .panel{min-width:0}#ganoApp .ph{flex-wrap:wrap;gap:4px 12px}
   .gan-bien{--gc:var(--in)}.gan-ojo{--gc:var(--warn)}.gan-mal{--gc:var(--out)}.gan-nada,.gan-fut{--gc:var(--muted)}
   .gan-hero{display:flex;gap:20px;align-items:center;padding:22px;border-radius:22px;border:1px solid color-mix(in srgb,var(--gc) 45%,transparent);background:color-mix(in srgb,var(--gc) 16%,var(--surface))}
-  .gan-cara{flex:none;width:92px;height:92px;fill:color-mix(in srgb,var(--gc) 20%,transparent);stroke:var(--gc);stroke-width:4;stroke-linecap:round}
+  .gan-cara{flex:none;width:124px;height:124px;padding:0;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent;border-radius:50%;touch-action:manipulation}.gan-cara:focus-visible{outline:2px solid var(--gc);outline-offset:2px}
+  .gan-cara svg{display:block;width:100%;height:100%;overflow:visible;pointer-events:none;--gl:color-mix(in srgb,var(--gc) 62%,#fff)}
+  .gan-cara .gc1{stop-color:color-mix(in srgb,var(--gc) 62%,#0B0D10)}.gan-cara .gc2{stop-color:color-mix(in srgb,var(--gc) 30%,#0B0D10)}.gan-cara .gc3{stop-color:color-mix(in srgb,var(--gc) 14%,#0B0D10)}
+  .gan-cara .gcb{stroke:var(--gc);stroke-width:2.6}.gan-cara .gcl{fill:none;stroke:#fff;stroke-opacity:.38;stroke-width:2.4;stroke-linecap:round}.gan-cara .gcs{fill:#000;fill-opacity:.32}
+  .gan-cara [data-q="abi"] ellipse{fill:var(--gl);stroke:var(--gl);stroke-width:2.2px;vector-effect:non-scaling-stroke}.gan-cara [data-q="abi"] circle{fill:#fff}.gan-cara .gcf path{fill:none;stroke:var(--gl);stroke-width:3;stroke-linecap:round}.gan-cara .gcm{fill:#07090B;stroke:var(--gl);stroke-width:3;stroke-linejoin:round}
+  .gan-cara .gcg{fill:#8FD3FF;stroke:#fff;stroke-opacity:.6;stroke-width:.7}.gan-cara .gca path{fill:#F4F7FA;stroke:#8A97A5;stroke-width:.8}.gan-cara .gcz{fill:var(--muted);font:800 12px var(--display)}
   .gan-hero p{margin:0}.gan-hero h2{margin:2px 0 0;font:800 1.5rem/1.1 var(--display);color:var(--gc)}.gan-k,.gan-d{font-size:.84rem;color:var(--muted)}.gan-m{font:800 clamp(1.9rem,8vw,2.9rem)/1.1 var(--display);font-variant-numeric:tabular-nums;letter-spacing:-.02em}.gan-f{font-size:1rem;margin-top:4px!important}.gan-d{margin-top:6px!important}.gan-hero .btn{margin-top:12px}
   .gan-g,.gan-col{display:grid;gap:14px;min-width:0;align-content:start}@media (min-width:1100px){.gan-g{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}}
   .gan-fila>button{display:grid;grid-template-columns:1fr auto;gap:7px 12px;width:100%;min-height:52px;padding:9px 0;border:0;background:none;color:inherit;text-align:left;font:inherit;cursor:pointer}.gan-fila+.gan-fila{border-top:1px solid var(--line)}
@@ -10005,7 +10100,7 @@ const ganK=n=>{n=Math.abs(n);return n>=1000?(n/1000).toFixed(n>=99950?0:1).repla
   .gan-meses{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}@media (min-width:820px){.gan-meses{grid-template-columns:repeat(12,minmax(0,1fr))}}
   .gan-meses button{display:grid;gap:2px;justify-items:center;min-height:56px;align-content:center;padding:6px 2px;border-radius:12px;border:2px solid transparent;background:color-mix(in srgb,var(--gc) 17%,transparent);color:var(--ink);font:inherit;cursor:pointer}.gan-meses small{color:var(--muted);text-transform:capitalize}.gan-meses b{color:var(--gc);font-size:.95rem;white-space:nowrap}.gan-meses [aria-pressed="true"]{border-color:var(--gc)}.gan-meses button:disabled{opacity:.4;cursor:default}
   .gan-ley{display:flex;flex-wrap:wrap;gap:6px 18px;margin:0 2px;font-size:.8rem;color:var(--muted)}.gan-ley span{display:flex;align-items:center;gap:7px}.gan-ley i{background:var(--gc)}
-  @media (max-width:520px){.gan-hero{padding:18px 16px;gap:14px}.gan-cara{width:66px;height:66px}.gan-cien{grid-template-columns:1fr;justify-items:center}.gan-cuad{width:min(100%,230px)}.gan-cien ul{width:100%}}
+  @media (max-width:520px){.gan-hero{padding:18px 16px;gap:14px}.gan-cara{width:88px;height:88px}.gan-cien{grid-template-columns:1fr;justify-items:center}.gan-cuad{width:min(100%,230px)}.gan-cien ul{width:100%}}
   </style>`);
 })();
 /* ===== v149: geometría del plano (solo cuentas, sin pantalla). El eje Y va hacia abajo y los lados en sentido del reloj ===== */
