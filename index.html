@@ -12459,23 +12459,47 @@ const anioNuevo=()=>{const d=new Date();return d.getFullYear()+(d.getMonth()>5?1
 // Josué nació el 14/06/2004: edad que cumple en el próximo cumpleaños, o hoy mismo si es el día
 const edadCumple=()=>{const d=new Date(),y=d.getFullYear();return y-2004+(d>new Date(y,5,15)?1:0)};
 let volando=false,saludo=null;
+/* v173: Año Nuevo — la bola de cristal baja por el mástil del edificio, cuenta 5 a 1 y revienta en el año */
+function bolaNY(W,H,cx,by){const m=Math.min(W,H),R=Math.max(14,Math.min(26,m*.045)),y0=Math.max(30,by-Math.min(H*.24,200)),techo=by+R+10,tw=Math.min(W*.34,190),D=Math.min(2,devicePixelRatio||1);
+  // Ciudad dibujada una sola vez: edificio central y vecinos más bajos, con ventanas encendidas al azar
+  const cs=document.createElement("canvas");cs.width=W*D;cs.height=H*D;const k=cs.getContext("2d");k.scale(D,D);
+  const edif=(x,y,w,c,lu)=>{k.fillStyle=c;k.fillRect(x,y,w,H-y);k.fillStyle="rgba(255,255,255,.07)";k.fillRect(x,y,w,1.5);for(let yy=y+14;yy<H;yy+=15)for(let xx=x+7;xx<x+w-9;xx+=11)if(Math.random()<lu){k.fillStyle=Math.random()<.8?"rgba(255,214,150,.55)":"rgba(170,210,255,.45)";k.fillRect(xx,yy,5,7)}};
+  let x=-10;while(x<W){const w=40+Math.random()*60,h=H*(.62+Math.random()*.18);if(Math.abs(x+w/2-cx)>tw*.5+w*.3)edif(x,h,w,"#0A0F18",.28);x+=w+4}
+  edif(cx-tw/2-18,techo+56,tw+36,"#0C121C",.3);edif(cx-tw/2,techo,tw,"#111926",.36);
+  // Letrero del edificio
+  k.fillStyle="#05080D";k.fillRect(cx-tw*.36,techo+12,tw*.72,40);k.strokeStyle="rgba(255,210,74,.35)";k.lineWidth=1;k.strokeRect(cx-tw*.36+.5,techo+12.5,tw*.72-1,39);
+  const ch=Array.from({length:26},(_,i)=>({a:i/26*6.283,v:.6+Math.random()*.6}));
+  return function(g,s,S,E){const fin=E-.35,u=lim((s-S)/(fin-S),0,1),y=y0+(by-y0)*u,ap=s<E?sua(s,0,.6):1-sua(s,E,E+.7);if(ap<=0)return;
+    g.save();g.globalAlpha=ap;g.drawImage(cs,0,0,W,H);
+    // Mástil
+    g.strokeStyle="#5B6573";g.lineWidth=3;g.beginPath();g.moveTo(cx,y0-R-14);g.lineTo(cx,techo);g.stroke();g.fillStyle="#8A94A3";g.fillRect(cx-6,techo-4,12,4);
+    // Cuenta regresiva en el letrero, y el año cuando la bola llega
+    const n=5-Math.min(4,Math.floor(u*5));g.textAlign="center";g.textBaseline="middle";g.font="800 26px system-ui,sans-serif";
+    g.fillStyle=s<fin?"#FFD24A":"#FFF1B8";g.shadowColor="#FFB02E";g.shadowBlur=s<fin?8:16;g.fillText(s<fin?String(n):String(anioNuevo()),cx,techo+33);g.shadowBlur=0;
+    if(s<E){// Bola de cristal con su brillo
+      const br=.55+.45*u,h=g.createRadialGradient(cx,y,0,cx,y,R*3.2);h.addColorStop(0,`rgba(255,240,190,${.55*br})`);h.addColorStop(1,"rgba(255,240,190,0)");g.fillStyle=h;g.beginPath();g.arc(cx,y,R*3.2,0,6.3);g.fill();
+      const b=g.createRadialGradient(cx-R*.35,y-R*.4,R*.1,cx,y,R);b.addColorStop(0,"#FFFFFF");b.addColorStop(.35,"#FFE7A6");b.addColorStop(.75,"#E3A91F");b.addColorStop(1,"#8A5A10");g.fillStyle=b;g.beginPath();g.arc(cx,y,R,0,6.3);g.fill();
+      g.save();g.beginPath();g.arc(cx,y,R,0,6.3);g.clip();g.strokeStyle="rgba(255,255,255,.35)";g.lineWidth=1;const r0=s*1.2;for(let i=-3;i<=3;i++){g.beginPath();g.ellipse(cx,y,R*Math.abs(Math.cos(r0+i*.45)),R,0,0,6.3);g.stroke()}for(let j=-2;j<=2;j++){g.beginPath();g.moveTo(cx-R,y+j*R*.4);g.lineTo(cx+R,y+j*R*.4);g.stroke()}g.restore();
+      // Destellos que giran alrededor
+      for(const c of ch){const a=c.a+s*c.v,l=R*1.55+Math.sin(s*3+c.a*5)*3;g.globalAlpha=ap*(.35+.65*Math.abs(Math.sin(s*4+c.a*3)));g.fillStyle=c.a%1>.5?"#fff":"#FFD24A";g.fillRect(cx+Math.cos(a)*l-1,y+Math.sin(a)*l-1,2,2)}}
+    g.restore()}}
 function lanzarNumero(el,t,cohete,volver){
-  if(volando)return;volando=true;const W=innerWidth,H=innerHeight,D=Math.min(2,devicePixelRatio||1),r=el.querySelector('[data-p="to"]').getBoundingClientRect(),X0=r.left+r.width/2,Y0=cohete?r.top+r.height/2:r.top+8,by=Math.max(54,Math.min(Y0-70,H*.1)),cx=W/2,cy=Math.max(150,Math.min(H*.36,330)),q0=quieto.matches;
+  if(volando)return;volando=true;let W=innerWidth,H=innerHeight,D=Math.min(2,devicePixelRatio||1),r=el.querySelector('[data-p="to"]').getBoundingClientRect(),X0=r.left+r.width/2,Y0=cohete?r.top+r.height/2:r.top+8,by=Math.max(54,Math.min(Y0-70,H*.1)),cx=W/2,cy=Math.max(150,Math.min(H*.36,330)),q0=quieto.matches;
   const c=document.createElement("canvas");c.width=W*D;c.height=H*D;c.className="mz-cielo";c.setAttribute("aria-hidden","true");c.style.cssText="position:fixed;inset:0;width:100%;height:100%;z-index:9998;pointer-events:none";
   const g=c.getContext("2d");g.scale(D,D);document.body.append(c);
   // Puntos del número
-  const o=document.createElement("canvas"),ow=Math.round(Math.min(W*.88,620)),oh=Math.round(ow*.42);o.width=ow;o.height=oh;const k=o.getContext("2d",{willReadFrequently:true});let z=oh;k.font=`900 ${z}px system-ui,sans-serif`;z*=Math.min(1,ow*.97/k.measureText(t).width);k.font=`900 ${z}px system-ui,sans-serif`;k.textAlign="center";k.textBaseline="middle";k.fillText(t,ow/2,oh/2);
+  const o=document.createElement("canvas"),ow=Math.round(Math.min(W*.88,620)),oh=Math.round(ow*.42);o.width=ow;o.height=oh;if(cohete)by=Math.max(120,Math.min(cy-oh/2-34,H*.3));const k=o.getContext("2d",{willReadFrequently:true});let z=oh;k.font=`900 ${z}px system-ui,sans-serif`;z*=Math.min(1,ow*.97/k.measureText(t).width);k.font=`900 ${z}px system-ui,sans-serif`;k.textAlign="center";k.textBaseline="middle";k.fillText(t,ow/2,oh/2);
   const px=k.getImageData(0,0,ow,oh).data,paso=Math.max(5,ow/78),col=["#FFD24A","#FFF1B8","#FF6B6B","#6EE7A0","#6FB7FF"],P=[];
   for(let y=0;y<oh;y+=paso)for(let x=0;x<ow;x+=paso)if(px[((y|0)*ow+(x|0))*4+3]>120)P.push({x:cx-ow/2+x,y:cy-oh/2+y,c:col[Math.floor(x/ow*4.99)%5],f:Math.random()*6.3,vx:(Math.random()-.5)*70,vy:-Math.random()*50,d:Math.random()*.16,r:paso*.3*(.8+Math.random()*.5)});
   const R=Array.from({length:70},(_,i)=>({a:i/70*6.283+Math.random()*.1,v:.5+Math.random()*.7,c:col[i%5]})),humo=[];
   // El mismo cohete, volando por encima de todo
   const v=el.firstElementChild.cloneNode(true),b=el.getBoundingClientRect();v.style.cssText+=`;position:fixed;left:${b.left}px;top:${b.top}px;width:${el.offsetWidth}px;height:${el.offsetWidth*.933}px;z-index:9999;pointer-events:none;overflow:visible`;v.querySelector(".mz-s").remove();
-  const S=q0?0:.45,E=q0?0:1.45,F=E+(q0?2:2.5),FX=q0?0:3.1,nd=t.length,tw=k.measureText(t).width,FG=q0?[]:[[0,.2,.2],[.28,.8,.16],[.5,.5,.3],[.8,.14,.46],[.98,.86,.42],[1.25,.5,.12],[1.55,.28,.3],[1.62,.72,.3],[1.95,.5,.2],[2,.2,.14],[2.05,.8,.14]].map((e,i)=>({t:E+2.5+.25+e[0],x:e[1]*W,y:e[2]*H,R:Math.min(W,H)*(i==8?.52:.24+Math.random()*.14),c:col[i%5],c2:i%3?"#fff":col[(i+2)%5],n:i==8?120:64,p:Array.from({length:i==8?120:64},()=>Math.sqrt(Math.random())*.35+.65)}));for(const h of P){const i=lim(Math.floor((h.x-cx+tw/2)/(tw/nd)),0,nd-1),X=cx-tw/2+(i+.5)*tw/nd,a=Math.atan2(h.y-cy,h.x-X)+(Math.random()-.5)*.5,w=120+Math.random()*Math.min(W,H)*.75;h.ex=Math.cos(a)*w;h.ey=Math.sin(a)*w-60;h.dg=i}let bum=0;if(!q0&&cohete){document.body.append(v);const fu=v.querySelector('[data-p="co"]');fu.setAttribute("opacity",1);v.querySelector('[data-p="fu"]').setAttribute("d","M72 76Q75 90 84 112Q93 90 96 76Z");v.querySelector('[data-p="f2"]').setAttribute("d","M78 76Q80 84 84 96Q88 84 90 76Z")}
-  if(cohete)el.style.visibility="hidden";const t0=performance.now();let reventado=false;
+  const S=q0?0:(cohete?.3:.45),E=q0?0:(cohete?4.7:1.45),F=E+(q0?2:2.5),FX=q0?0:3.1,nd=t.length,tw=k.measureText(t).width,FG=q0?[]:[[0,.2,.2],[.28,.8,.16],[.5,.5,.3],[.8,.14,.46],[.98,.86,.42],[1.25,.5,.12],[1.55,.28,.3],[1.62,.72,.3],[1.95,.5,.2],[2,.2,.14],[2.05,.8,.14]].map((e,i)=>({t:E+2.5+.25+e[0],x:e[1]*W,y:e[2]*H,R:Math.min(W,H)*(i==8?.52:.24+Math.random()*.14),c:col[i%5],c2:i%3?"#fff":col[(i+2)%5],n:i==8?120:64,p:Array.from({length:i==8?120:64},()=>Math.sqrt(Math.random())*.35+.65)}));for(const h of P){const i=lim(Math.floor((h.x-cx+tw/2)/(tw/nd)),0,nd-1),X=cx-tw/2+(i+.5)*tw/nd,a=Math.atan2(h.y-cy,h.x-X)+(Math.random()-.5)*.5,w=120+Math.random()*Math.min(W,H)*.75;h.ex=Math.cos(a)*w;h.ey=Math.sin(a)*w-60;h.dg=i}let bum=0;const BOLA=cohete&&!q0?bolaNY(W,H,cx,by):null;if(0){document.body.append(v);const fu=v.querySelector('[data-p="co"]');fu.setAttribute("opacity",1);v.querySelector('[data-p="fu"]').setAttribute("d","M72 76Q75 90 84 112Q93 90 96 76Z");v.querySelector('[data-p="f2"]').setAttribute("d","M78 76Q80 84 84 96Q88 84 90 76Z")}
+  const t0=performance.now();let reventado=false;
   (function cuadro(){const s=(performance.now()-t0)/1000;g.clearRect(0,0,W,H);
-    if(s>=F+.9+FX||!c.isConnected){c.remove();v.remove();volando=false;if(el.isConnected&&cohete){el.style.visibility="";volver()}return}requestAnimationFrame(cuadro);
-    g.globalAlpha=.9*sua(s,S,E+.1)*(1-sua(s,F+FX,F+FX+.8));const n=g.createRadialGradient(cx,cy,20,cx,cy,Math.max(W,H)*.8);n.addColorStop(0,"#060912");n.addColorStop(1,"#04060C");g.fillStyle=n;g.fillRect(0,0,W,H);
-    if(s<E){const u=lim((s-S)/(E-S),0,1),e=u*u*(1.6-.6*u),dx=(cx-X0)*sua(u,.1,1),dy=(by-Y0)*e,x=X0+dx,y=Y0+dy;v.style.transform=(u<=0?`translate(${Math.sin(s*70)*1.8}px,0)`:`translate(${dx}px,${dy}px) rotate(${Math.sin(u*Math.PI)*(cx<X0?-16:16)}deg)`);v.style.transformOrigin="78px 60px";if(!cohete&&u>0){g.globalAlpha=1;g.fillStyle="#FFF1B8";g.beginPath();g.arc(x,y,5+Math.sin(s*50),0,6.3);g.fill()}
+    if(s>=F+.9+FX||!c.isConnected){c.remove();v.remove();volando=false;if(el.isConnected&&cohete){volver()}return}requestAnimationFrame(cuadro);
+    g.globalAlpha=(BOLA?sua(s,0,.7):.9*sua(s,S,E+.1))*(1-sua(s,F+FX,F+FX+.8));const n=g.createRadialGradient(cx,cy,20,cx,cy,Math.max(W,H)*.8);n.addColorStop(0,"#060912");n.addColorStop(1,"#04060C");g.fillStyle=n;g.fillRect(0,0,W,H);if(BOLA)BOLA(g,s,S,E);
+    if(BOLA){}else if(s<E){const u=lim((s-S)/(E-S),0,1),e=u*u*(1.6-.6*u),dx=(cx-X0)*sua(u,.1,1),dy=(by-Y0)*e,x=X0+dx,y=Y0+dy;v.style.transform=(u<=0?`translate(${Math.sin(s*70)*1.8}px,0)`:`translate(${dx}px,${dy}px) rotate(${Math.sin(u*Math.PI)*(cx<X0?-16:16)}deg)`);v.style.transformOrigin="78px 60px";if(!cohete&&u>0){g.globalAlpha=1;g.fillStyle="#FFF1B8";g.beginPath();g.arc(x,y,5+Math.sin(s*50),0,6.3);g.fill()}
       if(cohete||u>0)for(let i=0;i<3;i++)humo.push({x:x+(Math.random()-.5)*12,y:y+(cohete?r.height*.5:4),n:s,c:Math.random()<.5?"#FFB02E":"#AEB8C4"})}
     else if(!reventado){reventado=true;v.remove()}
     for(const h of humo){const a=(s-h.n)/.8;if(a>1)continue;g.globalAlpha=(1-a)*.7;g.fillStyle=h.c;g.beginPath();g.arc(h.x,h.y+a*26,2+a*5,0,6.3);g.fill()}
