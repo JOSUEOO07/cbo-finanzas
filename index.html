@@ -13468,8 +13468,7 @@ function poner(k){
     dib.style.transformOrigin=`${C*.94}px ${PIE*.94}px`;dib.style.transform=`rotate(${N(incl+fr)}deg) scale(${N(es*(A.esc||1)*s.dir*(1+apl*.8)*fa)},${N(es*(A.esc||1)*(1-apl)*fb)})`;
     som.setAttribute("opacity",s.aire||F?0:A.flota?.2:.45);if(k=="murcielago")som.setAttribute("opacity",0);A.pinta(q,s)}
   requestAnimationFrame(cuadro);
-  // El cohete despega solo una vez al abrir Inicio, cuando de verdad se ve (no detrás del PIN ni de otra pantalla)
-  if(A.solo){let v=0;const id=setInterval(()=>{if(!el.isConnected||++v>90)return clearInterval(id);if(document.hidden||volando||sh||modo!="quieto")return;const b=T.getBoundingClientRect(),e=document.elementFromPoint(b.left+b.width/2,b.top+b.height/2);if(e&&el.contains(e)){clearInterval(id);api.lanzar()}},1400)}
+  // v174: la animación de la fiesta sale solo cuando Josué toca la mascota, nunca sola al abrir
   cerrar=()=>{vivo.abort();calma();ro.disconnect();el.remove();cerrar=null};
 }
 
